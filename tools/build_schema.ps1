@@ -18,9 +18,20 @@ $hT = 740; $hB = 170; $y0 = 420; $y1 = 1530
 # svislá osa zalomená: v měřítku jen pásma s díly (Lipno I, Lipno II, kaskáda od Hněvkovic), prázdné výšky mezi nimi stažené na $G px
 $hT = 735; $G = 40
 $bands = @(@(735, 695), @(570, 540), @(380, 170))   # [horní, dolní] m n. m. ve skutečném měřítku
-$kx = ($x1 - $x0) / ($kmL - $kmR)
+# vodorovná osa zalomená ve volném úseku Vltavy Lipno II – vzdutí Hněvkovic (km 316–232), stažen na $GX px
+$GX = 80
+$xbands = @(@($kmL, 316), @(232, $kmR))
+$kx = (($x1 - $x0) - $GX) / (($xbands | % { $_[0] - $_[1] } | Measure-Object -Sum).Sum)
 $ky = (($y1 - $y0) - 2 * $G) / (($bands | % { $_[0] - $_[1] } | Measure-Object -Sum).Sum)
-function X([double]$km) { $x0 + ($kmL - $km) * $kx }
+function X([double]$km) {
+  $x = $x0; $prev = $null
+  foreach ($b in $xbands) {
+    if ($prev) { if ($km -ge $b[0]) { return $x + ($prev - $km) / ($prev - $b[0]) * $GX }; $x += $GX }
+    if ($km -ge $b[1]) { return $x + ($b[0] - $km) * $kx }
+    $x += ($b[0] - $b[1]) * $kx; $prev = $b[1]
+  }
+  $x + ($xbands[-1][1] - $km) * $kx
+}
 function Y([double]$h) {
   $y = $y0; $prev = $null
   foreach ($b in $bands) {
@@ -75,7 +86,7 @@ $fontF = 'fontFamily=Segoe UI;'
 # pozadí, nadpis
 Cell '' "rounded=0;fillColor=#ffffff;strokeColor=none;" 0 0 $PW $PH
 Cell '<b>Vltavská kaskáda – podélný profil</b>' "text;html=1;align=left;verticalAlign=top;fontSize=34;fontColor=#0d1622;$fontF" 110 28 1300 50
-Cell 'Horní hladina manipulačního prostoru (HMP), objem nádrže při HMP a instalovaný výkon elektrárny. Délky ve skutečném měřítku, výšky převýšeny; svislá osa je mezi Lipnem I, Lipnem II a Hněvkovicemi zalomena.' "text;html=1;align=left;verticalAlign=top;fontSize=17;fontColor=#465365;$fontF" 110 78 1500 30
+Cell 'Horní hladina manipulačního prostoru (HMP), objem nádrže při HMP a instalovaný výkon elektrárny. Délky ve skutečném měřítku, výšky převýšeny; osy jsou mezi Lipnem a Hněvkovicemi zalomené.' "text;html=1;align=left;verticalAlign=top;fontSize=17;fontColor=#465365;$fontF" 110 78 1500 30
 
 # mřížka a osy
 foreach ($gh in @(200, 250, 300, 350, 550, 700, 725)) {
@@ -135,7 +146,12 @@ foreach ($d in $dams) {
 
 # osa km a obce
 Line @(@($x0, ($y1 + 4)), @($x1, ($y1 + 4))) "endArrow=none;html=1;strokeColor=#7a8698;strokeWidth=1;"
+foreach ($xa in @((X 316), (X 232))) { Line @(@($xa, $y0), @($xa, $y1)) "endArrow=none;html=1;strokeColor=#b8c0cc;strokeWidth=1;dashed=1;dashPattern=8 6;" }
+$xm = ((X 316) + (X 232)) / 2
+Line @(@(($xm - 12), ($y1 + 16)), @(($xm - 4), ($y1 - 6)), @(($xm + 4), ($y1 + 16)), @(($xm + 12), ($y1 - 6))) "endArrow=none;html=1;strokeColor=#465365;strokeWidth=2;rounded=0;"
+Cell 'osa zalomena (km 316–232)' "text;html=1;align=center;verticalAlign=top;fontSize=12;fontColor=#7a8698;fontStyle=2;$fontF" ($xm - 90) ($y1 + 20) 180 18
 for ($k = 375; $k -ge 75; $k -= 25) {
+  if ($k -lt 316 -and $k -gt 232) { continue }
   Line @(@((X $k), ($y1 + 4)), @((X $k), ($y1 + 12))) "endArrow=none;html=1;strokeColor=#7a8698;"
   Cell "$k" "text;html=1;align=center;verticalAlign=top;fontSize=14;fontColor=#7a8698;$fontF" ((X $k) - 30) ($y1 + 13) 60 20
 }
@@ -190,13 +206,13 @@ Sw 1430 '#9aa3b0' '#4e5764' 'hráz / jez (šířka mimo měřítko)'
 # měřítka
 $sx = 1930; $sy = 1680
 Cell '<b>Měřítko</b>' "text;html=1;align=left;verticalAlign=top;fontSize=15;fontColor=#0d1622;$fontF" $sx ($sy - 76) 200 22
-Line @(@($sx, $sy), @(($sx + 50 * $kx), $sy)) "endArrow=none;startArrow=none;html=1;strokeColor=#0d1622;strokeWidth=3;"
-Cell '50 km' "text;html=1;align=center;verticalAlign=top;fontSize=14;fontColor=#0d1622;$fontF" $sx ($sy + 4) (50 * $kx) 20
-$vx = $sx + 50 * $kx + 50
+Line @(@($sx, $sy), @(($sx + 25 * $kx), $sy)) "endArrow=none;startArrow=none;html=1;strokeColor=#0d1622;strokeWidth=3;"
+Cell '25 km' "text;html=1;align=center;verticalAlign=top;fontSize=14;fontColor=#0d1622;$fontF" $sx ($sy + 4) (25 * $kx) 20
+$vx = $sx + 25 * $kx + 50
 Line @(@($vx, $sy), @($vx, ($sy - 25 * $ky))) "endArrow=none;html=1;strokeColor=#0d1622;strokeWidth=3;"
 Cell '25 m' "text;html=1;align=left;verticalAlign=middle;fontSize=14;fontColor=#0d1622;$fontF" ($vx + 8) ($sy - 56) 60 20
 $ex = [Math]::Round(($ky) / ($kx / 1000) / 10) * 10
-Cell "převýšení ≈ $ex : 1 (mimo zalomení osy)" "text;html=1;align=left;verticalAlign=middle;fontSize=14;fontColor=#465365;$fontF" $sx ($sy + 26) 300 20
+Cell "převýšení ≈ $ex : 1 (mimo zalomení os)" "text;html=1;align=left;verticalAlign=middle;fontSize=14;fontColor=#465365;$fontF" $sx ($sy + 26) 300 20
 $note = 'HMP = horní hladina manipulačního prostoru (u Lipna I, Orlíku a Slap zásobního). Hladiny, objemy (čáry objemů PVL) a výkony soustrojí podle modelu simulátoru Vltavské kaskády (PVL, ČEZ). ' +
   'Délky vzdutí: Lipno I ≈ 42 km (přes 40 km, k Nové Peci), Hněvkovice ≈ 16 km; Kořensko až Slapy a Vrané vzdouvají až k hrázi nad sebou (Orlík při max. hladině zatopí jez Kořensko a vzdutí dosahuje ~68 km). Délka nádrže Lipno II neověřena – schematicky. Dno údolí kresleno přímkami mezi patami hrází, ne podle zaměření.'
 Cell $note "text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=13;fontColor=#7a8698;$fontF" 110 1650 1760 70
