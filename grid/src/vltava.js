@@ -14,9 +14,9 @@
     ['vrane', 'Vrané', 199.10, 200.10, 8]
   ];
   var T = {
-    cs: { title: 'Podélný profil Vltavské kaskády', pct: '% = poloha hladiny v zásobním rozpětí', io: 'přítok → odtok v m³/s',
+    cs: { title: 'Podélný profil Vltavské kaskády', pct: '% = poloha hladiny v zásobním rozpětí', io: 'přítok → odtok v m³/s, MW je odhad',
       ch: 'změna za ', prague: 'Praha', level: 'hladina', fill: 'naplnění rozpětí', inn: 'přítok', out: 'odtok', nod: 'bez dat', asl: 'm n. m.' },
-    en: { title: 'Longitudinal profile of the Vltava cascade', pct: '% = level within the operating range', io: 'inflow → outflow in m³/s',
+    en: { title: 'Longitudinal profile of the Vltava cascade', pct: '% = level within the operating range', io: 'inflow → outflow in m³/s, MW estimated',
       ch: 'change over ', prague: 'Prague', level: 'level', fill: 'range filled', inn: 'inflow', out: 'outflow', nod: 'no data', asl: 'm a.s.l.' }
   };
   var CSS =
@@ -99,7 +99,7 @@
 
     var cwid = W / 10;
     var fs = Math.max(11, Math.min(16, cwid * 0.178, H / 20)), lh = fs * 1.32;
-    var yTxt = H - 4 - 3 * lh;                 // účaří prvního řádku popisků
+    var yTxt = H - 4 - 4 * lh;                 // účaří prvního řádku popisků
     var bot = yTxt - lh - 2;                   // spodní okraj kresby
     var top = fs + 8, tail = Math.max(13, (bot - top) * 0.11), sum = 0, i;
     for (i = 0; i < 9; i++) sum += DAMS[i][4];
@@ -157,6 +157,7 @@
           '" style="animation-duration:' + dur.toFixed(2) + 's"/>';
       }
 
+      var mw = damPower(id, N);
       var ch = change(day, id), chs = '', pct = p === null ? '–' : nf(p * 100, 0) + ' %';
       if (ch) {
         hrs = Math.max(hrs || 0, ch.hrs);
@@ -172,8 +173,8 @@
         return s ? '<text class="' + c + '" x="' + r(cx) + '" y="' + r(yTxt + n * lh) + '"' + (f ? ' fill="' + f + '"' : '') + '>' + esc(s) + '</text>' : '';
       }
       txt += '<text class="vlt-tx vlt-b" x="' + r(x0 + cwid * 0.56) + '" y="' + r(C[j] - 5) + '">' + esc(pct) + '</text>' +
-        row(0, d[1], 'vlt-tx vlt-b') + row(1, h === null ? '–' : nf(h, 2) + ' m', 'vlt-tx') + row(2, chs, '') +
-        row(3, flow(qi) + ' → ' + flow(qo), '');
+        row(0, d[1], 'vlt-tx vlt-b') + row(1, h === null ? '–' : nf(h, 2) + ' m', 'vlt-tx') + row(2, mw === null ? '–' : '≈ ' + nf(mw, mw < 9.95 && mw > 0 ? 1 : 0) + ' MW', 'vlt-tx') + row(3, chs, '') +
+        row(4, flow(qi) + ' → ' + flow(qo), '');
     });
 
     // Praha: řeka a kamenný most s věžemi (schéma)
@@ -224,3 +225,15 @@
     }
   };
 })();
+
+// Odhad výkonu elektrárny z odtoku a spádu: P = ρ·g·Q·H·η (parametry děl z modelu simulátoru, core.js). Skutečný výkon veřejný není.
+// Pod minimálním průtokem turbín = 0 (voda jde jinudy), shora omezeno hltností a instalovaným výkonem.
+// [nádrž pod dílem, dolní voda z0 + a·Q^b, Qmin turbíny, hltnost celkem, výkon celkem MW, účinnost]
+const DAM_P = { lipno1: ['lipno2', 559.62, 0, 1, 8, 92, 120, .92], lipno2: [null, 549.6, .15, .6, 2, 20, 1.5, .88], hnevkovice: ['korensko', 349, .06, .65, 6, 60, 9.6, .9], korensko: ['orlik', 345.6, .05, .65, 5, 70, 3.8, .88],
+  orlik: ['kamyk', 281.5, .04, .65, 40, 600, 364, .92], kamyk: ['slapy', 265.5, .05, .65, 20, 360, 40, .9], slapy: ['stechovice', 213.5, .05, .65, 30, 300, 144, .92], stechovice: ['vrane', 197.5, .05, .65, 15, 150, 22.5, .9], vrane: [null, 190.2, .035, .75, 15, 180, 13.9, .9] };
+function damPower(id, N) {
+  const d = N?.dams?.d, c = d?.[id], k = DAM_P[id]; if (!k || c?.h == null || c?.qout == null) return null;
+  if (c.qout < k[4] * .8) return 0;
+  const tail = Math.max(k[1] + k[2] * Math.pow(c.qout, k[3]), (k[0] && d[k[0]]?.h) || 0), H = Math.max(0, c.h - tail);
+  return Math.min(k[6], 9.81 * Math.min(c.qout, k[5]) * H * k[7] / 1000);
+}

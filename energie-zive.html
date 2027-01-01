@@ -37,6 +37,7 @@ h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 #lay{position:absolute;left:50%;transform:translateX(-50%);top:.8rem;display:flex;gap:.25rem;background:#0a171ee0;border-radius:.6rem;padding:.25rem}#lay button{padding:.3rem .65rem;border-radius:.4rem;font-size:.85rem;color:var(--mu);white-space:nowrap}#lay button[aria-pressed=true]{background:#1d3a47;color:var(--tx)}
 #zm{position:absolute;right:.8rem;top:50%;display:flex;flex-direction:column;gap:.25rem}#zm button{width:2.1rem;height:2.1rem;background:#0a171ee0;border-radius:.45rem;font-size:1.2rem}#zm button:hover{background:#1d3a47}
 #leg{position:absolute;left:50%;transform:translateX(-50%);bottom:.5rem;font-size:.78rem;color:var(--mu);white-space:nowrap;text-shadow:0 0 4px #071014}
+#rp{position:absolute;left:.8rem;bottom:.6rem;display:flex;gap:.6rem;align-items:center;background:#0a171ee0;border-radius:.6rem;padding:.3rem;font-size:.9rem;z-index:3}#rp button{padding:.35rem .8rem;border-radius:.4rem;background:#1d3a47;white-space:nowrap}#rp button:hover{background:#2a5162}#rps{width:16rem;accent-color:var(--ex)}#rpt{white-space:nowrap;min-width:8.5rem}#rp:not([data-on]) :not(#rpb){display:none}.tv #rp:not([data-on]){display:none}
 #tip{position:fixed;z-index:30;pointer-events:none;background:#142a35;border-radius:.45rem;padding:.45rem .7rem;font-size:.9rem;max-width:20rem;box-shadow:0 6px 20px #0008;opacity:0;transition:opacity .12s}#tip.on{opacity:1}
 #right{grid-area:r;border-left:1px solid var(--ln);display:flex;flex-direction:column;min-height:0;padding:.8rem 1.2rem;gap:.7rem}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}.sh h2{font-size:1.1rem;font-weight:600}.sh .mu{font-size:.84rem;white-space:nowrap}
@@ -62,7 +63,7 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}td,th{text-align:left
 .tv .hb,.tv #lay,.tv #zm,.tv .per{display:none}.tv #tvx{display:block;opacity:.25}.tv #tvx:hover{opacity:1}
 a{color:var(--im)}
 @media(max-width:1000px),(max-aspect-ratio:1/1){html{font-size:15px}body{display:block;height:auto;overflow:auto}header{flex-wrap:wrap;padding:.8rem 1rem;gap:.7rem}#sum{order:9;flex-basis:100%;white-space:normal}#clock{margin-left:auto}.hb{flex-wrap:wrap}
-#kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));border:0}.k{min-height:7.5rem}#map{height:calc(62vw + 13rem);max-height:46rem;touch-action:pan-y}#lay{max-width:96%;overflow:auto;left:2%;transform:none}.bc{width:7.6rem;padding:.3rem .5rem}.bc b{font-size:.98rem}.bc .pl,.bc>span:first-child span:last-child{display:none}#leg{display:none}#right{border:0;border-top:1px solid var(--ln)}#ev{max-height:24rem}#bot{display:block}#bot>section{height:20rem;border:0;border-top:1px solid var(--ln)}footer{height:2.8rem}.ql{grid-template-columns:1fr}.ql ul{max-height:34vh}.an{order:-1}.big{height:17rem}}
+#rps{width:6rem}#rpt{min-width:0}#rp{max-width:96%;font-size:.8rem}#kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));border:0}.k{min-height:7.5rem}#map{height:calc(62vw + 13rem);max-height:46rem;touch-action:pan-y}#lay{max-width:96%;overflow:auto;left:2%;transform:none}.bc{width:7.6rem;padding:.3rem .5rem}.bc b{font-size:.98rem}.bc .pl,.bc>span:first-child span:last-child{display:none}#leg{display:none}#right{border:0;border-top:1px solid var(--ln)}#ev{max-height:24rem}#bot{display:block}#bot>section{height:20rem;border:0;border-top:1px solid var(--ln)}footer{height:2.8rem}.ql{grid-template-columns:1fr}.ql ul{max-height:34vh}.an{order:-1}.big{height:17rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#tk{overflow:auto}}
 </style>
 </head>
@@ -74,7 +75,7 @@ a{color:var(--im)}
  <div id="clock"><b id="ct"></b><span id="cd"></span></div>
 </header>
 <main id="kpi"></main>
-<div id="map"><canvas id="cb"></canvas><canvas id="cw"></canvas><canvas id="cf"></canvas><svg id="ms"></svg><div id="bcs"></div><div id="lay"></div><div id="zm"><button id="z1">+</button><button id="z2">−</button><button id="z0">⌂</button></div><div id="leg"></div></div>
+<div id="map"><canvas id="cb"></canvas><canvas id="cw"></canvas><canvas id="cf"></canvas><svg id="ms"></svg><div id="bcs"></div><div id="lay"></div><div id="zm"><button id="z1">+</button><button id="z2">−</button><button id="z0">⌂</button></div><div id="rp"><button id="rpb"></button><input id="rps" type="range" min="0" max="1440"><b id="rpt"></b><button id="rpx"></button></div><div id="leg"></div></div>
 <aside id="right">
  <div class="sh"><h2 data-i="mix"></h2><span class="mu" id="mixt"></span></div><button id="mix"></button><div id="mixc" class="ch"></div>
  <div class="tabs" id="evt"></div><div id="ev"></div>
@@ -402,9 +403,9 @@ var ALERT_METRICS = [
     ['vrane', 'Vrané', 199.10, 200.10, 8]
   ];
   var T = {
-    cs: { title: 'Podélný profil Vltavské kaskády', pct: '% = poloha hladiny v zásobním rozpětí', io: 'přítok → odtok v m³/s',
+    cs: { title: 'Podélný profil Vltavské kaskády', pct: '% = poloha hladiny v zásobním rozpětí', io: 'přítok → odtok v m³/s, MW je odhad',
       ch: 'změna za ', prague: 'Praha', level: 'hladina', fill: 'naplnění rozpětí', inn: 'přítok', out: 'odtok', nod: 'bez dat', asl: 'm n. m.' },
-    en: { title: 'Longitudinal profile of the Vltava cascade', pct: '% = level within the operating range', io: 'inflow → outflow in m³/s',
+    en: { title: 'Longitudinal profile of the Vltava cascade', pct: '% = level within the operating range', io: 'inflow → outflow in m³/s, MW estimated',
       ch: 'change over ', prague: 'Prague', level: 'level', fill: 'range filled', inn: 'inflow', out: 'outflow', nod: 'no data', asl: 'm a.s.l.' }
   };
   var CSS =
@@ -487,7 +488,7 @@ var ALERT_METRICS = [
 
     var cwid = W / 10;
     var fs = Math.max(11, Math.min(16, cwid * 0.178, H / 20)), lh = fs * 1.32;
-    var yTxt = H - 4 - 3 * lh;                 // účaří prvního řádku popisků
+    var yTxt = H - 4 - 4 * lh;                 // účaří prvního řádku popisků
     var bot = yTxt - lh - 2;                   // spodní okraj kresby
     var top = fs + 8, tail = Math.max(13, (bot - top) * 0.11), sum = 0, i;
     for (i = 0; i < 9; i++) sum += DAMS[i][4];
@@ -545,6 +546,7 @@ var ALERT_METRICS = [
           '" style="animation-duration:' + dur.toFixed(2) + 's"/>';
       }
 
+      var mw = damPower(id, N);
       var ch = change(day, id), chs = '', pct = p === null ? '–' : nf(p * 100, 0) + ' %';
       if (ch) {
         hrs = Math.max(hrs || 0, ch.hrs);
@@ -560,8 +562,8 @@ var ALERT_METRICS = [
         return s ? '<text class="' + c + '" x="' + r(cx) + '" y="' + r(yTxt + n * lh) + '"' + (f ? ' fill="' + f + '"' : '') + '>' + esc(s) + '</text>' : '';
       }
       txt += '<text class="vlt-tx vlt-b" x="' + r(x0 + cwid * 0.56) + '" y="' + r(C[j] - 5) + '">' + esc(pct) + '</text>' +
-        row(0, d[1], 'vlt-tx vlt-b') + row(1, h === null ? '–' : nf(h, 2) + ' m', 'vlt-tx') + row(2, chs, '') +
-        row(3, flow(qi) + ' → ' + flow(qo), '');
+        row(0, d[1], 'vlt-tx vlt-b') + row(1, h === null ? '–' : nf(h, 2) + ' m', 'vlt-tx') + row(2, mw === null ? '–' : '≈ ' + nf(mw, mw < 9.95 && mw > 0 ? 1 : 0) + ' MW', 'vlt-tx') + row(3, chs, '') +
+        row(4, flow(qi) + ' → ' + flow(qo), '');
     });
 
     // Praha: řeka a kamenný most s věžemi (schéma)
@@ -612,6 +614,18 @@ var ALERT_METRICS = [
     }
   };
 })();
+
+// Odhad výkonu elektrárny z odtoku a spádu: P = ρ·g·Q·H·η (parametry děl z modelu simulátoru, core.js). Skutečný výkon veřejný není.
+// Pod minimálním průtokem turbín = 0 (voda jde jinudy), shora omezeno hltností a instalovaným výkonem.
+// [nádrž pod dílem, dolní voda z0 + a·Q^b, Qmin turbíny, hltnost celkem, výkon celkem MW, účinnost]
+const DAM_P = { lipno1: ['lipno2', 559.62, 0, 1, 8, 92, 120, .92], lipno2: [null, 549.6, .15, .6, 2, 20, 1.5, .88], hnevkovice: ['korensko', 349, .06, .65, 6, 60, 9.6, .9], korensko: ['orlik', 345.6, .05, .65, 5, 70, 3.8, .88],
+  orlik: ['kamyk', 281.5, .04, .65, 40, 600, 364, .92], kamyk: ['slapy', 265.5, .05, .65, 20, 360, 40, .9], slapy: ['stechovice', 213.5, .05, .65, 30, 300, 144, .92], stechovice: ['vrane', 197.5, .05, .65, 15, 150, 22.5, .9], vrane: [null, 190.2, .035, .75, 15, 180, 13.9, .9] };
+function damPower(id, N) {
+  const d = N?.dams?.d, c = d?.[id], k = DAM_P[id]; if (!k || c?.h == null || c?.qout == null) return null;
+  if (c.qout < k[4] * .8) return 0;
+  const tail = Math.max(k[1] + k[2] * Math.pow(c.qout, k[3]), (k[0] && d[k[0]]?.h) || 0), H = Math.max(0, c.h - tail);
+  return Math.min(k[6], 9.81 * Math.min(c.qout, k[5]) * H * k[7] / 1000);
+}
 </script>
 <script>'use strict';
 const BASE = 'https://raw.githubusercontent.com/vit20041/vltavska-kaskada/data/';
@@ -625,7 +639,7 @@ const T = {
  load: ['Spotřeba', 'Demand'], gen: ['Výroba', 'Generation'], net: ['Bilance s cizinou', 'Cross-border balance'], imb: ['Odchylka soustavy', 'System imbalance'], freq: ['Frekvence', 'Frequency'],
  exp: ['Vývoz', 'Export'], imp: ['Dovoz', 'Import'], plan: ['plán', 'plan'], planG: ['Plán výroby', 'Generation plan'], now: ['teď', 'now'], low: ['Nízkoemisní', 'Low-carbon'],
  nuclear: ['Jádro', 'Nuclear'], coal: ['Uhlí', 'Coal'], gas: ['Plyn', 'Gas'], hydro: ['Voda', 'Hydro'], pumped: ['Přečerpávací', 'Pumped storage'], wind: ['Vítr', 'Wind'], solar: ['Slunce', 'Solar'], other: ['Ostatní', 'Other'], industrial: ['Závodní', 'Autoproducers'],
- ev: ['Události', 'Events'], out: ['Odstávky', 'Outages'], plants: ['Elektrárny', 'Plants'], lines: ['Vedení', 'Lines'], flows: ['Toky', 'Flows'], windl: ['Proudění větru', 'Wind'], clouds: ['Oblačnost', 'Clouds'], wx: ['Počasí', 'Weather'], price: ['Cena', 'Price'],
+ co2: ['Emise CO₂', 'CO₂ intensity'], fc: ['Předpověď', 'Forecast'], play: ['Přehrát 24 h', 'Replay 24 h'], live: ['Zpět na živě', 'Back to live'], ev: ['Události', 'Events'], out: ['Odstávky', 'Outages'], plants: ['Elektrárny', 'Plants'], lines: ['Vedení', 'Lines'], flows: ['Toky', 'Flows'], windl: ['Proudění větru', 'Wind'], clouds: ['Oblačnost', 'Clouds'], wx: ['Počasí', 'Weather'], price: ['Cena', 'Price'],
  cities: ['Města', 'Cities'], rivers: ['Řeky', 'Rivers'], regions: ['Kraje', 'Regions'], all: ['Vše', 'All'],
  norm: ['Frekvence v pásmu', 'Frequency in range'], dev: ['Zvýšená odchylka', 'Larger deviation'], off: ['Mimo běžné meze', 'Outside normal limits'], late: ['Data se zpožďují', 'Data delayed'], nod: ['Čekám na data', 'Waiting for data'],
  src: ['Zdroje a čas dat', 'Sources and data times'], close: ['Zavřít', 'Close'], exit: ['Ukončit režim TV', 'Exit TV mode'], min: ['Nejméně', 'Lowest'], max: ['Nejvíce', 'Highest'], avg: ['Průměr', 'Average'], cur: ['Poslední hodnota', 'Latest'], level: ['Hladina', 'Level'], inflow: ['Přítok', 'Inflow'], outflow: ['Odtok', 'Outflow'], vol: ['Objem', 'Volume'],
@@ -639,9 +653,17 @@ const COL = { nuclear: '#b48cff', coal: '#8d99a3', gas: '#ff8a3d', hydro: '#3f9d
 const ORDER = ['nuclear', 'coal', 'gas', 'hydro', 'pumped', 'wind', 'solar', 'other', 'industrial'];
 let N = null, H = null, period = store.get('per', 24), evTab = 'ev';
 
+/* ---------- dotazy navíc ---------- */
+QUESTIONS.push(
+ { id: 'co2', q: { cs: 'Jak čistá je teď česká elektřina?', en: 'How clean is Czech electricity right now?' }, a: (N, H, f) => { const c = N?.co2; if (!c?.v.length) return null; const v = c.v.at(-1), a = Math.min(...c.v), b = Math.max(...c.v), i = c.v.indexOf(a), j = c.v.indexOf(b); return { hl: `${f.nf(v)} g CO₂/kWh`, cs: `Na jednu vyrobenou kilowatthodinu připadá ${f.nf(v)} g CO₂ (${f.time(c.t.at(-1))}). Za posledních 24 hodin to bylo nejméně ${f.nf(a)} g v ${f.time(c.t[i])} a nejvíc ${f.nf(b)} g v ${f.time(c.t[j])}.`, en: `One kWh generated carries ${f.nf(v)} g of CO₂ (${f.time(c.t.at(-1))}). Over the last 24 hours the lowest was ${f.nf(a)} g at ${f.time(c.t[i])} and the highest ${f.nf(b)} g at ${f.time(c.t[j])}.` }; } },
+ { id: 'neigh', q: { cs: 'Je u nás elektřina levnější než u sousedů?', en: 'Is power cheaper here than next door?' }, a: (N, H, f) => { const cz = priceNow(); if (!N?.nprice || cz.v == null) return null; const m = Date.now() / MIN, l = Object.entries(N.nprice).map(([z, q]) => { let v = null; q.t.forEach((x, i) => { if (x <= m && m - x < 60) v = q.v[i]; }); return [z, v]; }).filter(x => x[1] != null && ZN[x[0]]).sort((a, b) => a[1] - b[1]); if (!l.length) return null; const n = l.filter(x => x[1] > cz.v + .05).length, w = g => l.map(x => `${ZN[x[0]][g]} ${f.nf(x[1], 1)}`).join(', '); return { hl: `${f.nf(cz.v, 1)} €/MWh`, cs: `Velkoobchodní cena v Česku je teď ${f.nf(cz.v, 1)} €/MWh, dražší je v ${n} z ${l.length} sledovaných zemí. Pro srovnání: ${w(0)} €/MWh.`, en: `The Czech wholesale price is ${f.nf(cz.v, 1)} €/MWh now; it is higher in ${n} of ${l.length} countries followed. For comparison: ${w(1)} €/MWh.` }; } },
+ { id: 'sunwind', q: { cs: 'Bude zítra svítit a foukat?', en: 'Will it be sunny and windy tomorrow?' }, a: (N, H, f) => { const c = N?.fc; if (!c) return null; const dd = m => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(m * MIN), day = k => { const o = dd(Date.now() / MIN + k * 1440), ix = c.t.map((m, i) => i).filter(i => dd(c.t[i]) === o); return ix.length < 20 ? null : { sun: ix.reduce((a, i) => a + c.sun[i], 0) / 1000, wind: ix.reduce((a, i) => a + c.wind[i], 0) / ix.length, top: ix.reduce((a, i) => c.sun[i] > c.sun[a] ? i : a, ix[0]) }; }, a = day(0), b = day(1); if (!b) return null; const cmp = (x, y, g) => y == null ? '' : x > y * 1.1 ? g[0] : x < y * .9 ? g[1] : g[2]; return { hl: `${f.nf(b.sun, 1)} kWh/m², ${f.nf(b.wind, 1)} m/s`, cs: `Zítra má na metr čtvereční dopadnout ${f.nf(b.sun, 1)} kWh slunečního záření${cmp(b.sun, a?.sun, [', víc než dnes', ', méně než dnes', ', podobně jako dnes'])}, nejsilnější bude kolem ${f.time(c.t[b.top])}. Vítr ve výšce 100 m má mít v průměru ${f.nf(b.wind, 1)} m/s${cmp(b.wind, a?.wind, [', víc než dnes', ', méně než dnes', ', podobně jako dnes'])}. Jde o předpověď modelu, ne o výkon elektráren.`, en: `Tomorrow should bring ${f.nf(b.sun, 1)} kWh of solar radiation per square metre${cmp(b.sun, a?.sun, [', more than today', ', less than today', ', much like today'])}, strongest around ${f.time(c.t[b.top])}. Wind at 100 m should average ${f.nf(b.wind, 1)} m/s${cmp(b.wind, a?.wind, [', more than today', ', less than today', ', much like today'])}. This is a model forecast, not plant output.` }; } });
+
 /* ---------- pomocné řady ---------- */
 const lastOf = a => { for (let i = (a?.length || 0) - 1; i >= 0; i--) if (a[i] != null) return i; return -1; };
-const cur = a => { const i = lastOf(a); return i < 0 ? { v: null, t: null } : { v: a[i], t: N.t0 + i }; };
+let RT = null; // minuta, kterou ukazuje přehrávání; null = živě
+const genI = () => { const a = N.gen.t; if (RT == null) return lastOf(N.gen.s.nuclear); let i = 0; while (i < a.length - 1 && a[i + 1] <= RT) i++; return i; };
+const cur = a => { if (RT != null) { let i = Math.max(0, Math.min((a?.length || 1) - 1, RT - N.t0)), n = 0; while (i > 0 && a[i] == null && n++ < 20) i--; return { v: a?.[i] ?? null, t: N.t0 + i }; } const i = lastOf(a); return i < 0 ? { v: null, t: null } : { v: a[i], t: N.t0 + i }; };
 const mins = a => ({ t: a.map((_, i) => N.t0 + i), v: a });
 const hser = k => H?.[k] ? { t: H[k].map((_, i) => H.t0 + i * 15), v: H[k] } : { t: [], v: [] };
 const neg = s => ({ t: s.t, v: s.v.map(v => v == null ? null : -v) });
@@ -649,7 +671,7 @@ const sumGen = s => { const n = s[ORDER[0]]?.length || 0; return Array.from({ le
 const genS = p => p > 24 ? { t: hser('coal').t, v: H ? sumGen(H) : [] } : { t: N.gen?.t || [], v: N.gen ? sumGen(N.gen.s) : [] };
 const ser = (k, p) => p > 24 ? hser(k) : mins(k in N.flows ? N.flows[k].a : N[k] || []);
 function priceSer(p) { const d = p > 24 && H?.price ? Object.values(H.price).sort((a, b) => a.t0 - b.t0) : N.price || []; const o = { t: [], v: [] }; for (const x of d) x.v.forEach((v, i) => { o.t.push(x.t0 + i * 15); o.v.push(v); }); return o; }
-function priceNow() { const s = priceSer(24), m = Date.now() / MIN; let i = -1; s.t.forEach((x, j) => { if (x <= m && m < x + 15) i = j; }); return { v: i < 0 ? null : s.v[i], t: s.t[i] }; }
+function priceNow() { const s = priceSer(24), m = RT ?? Date.now() / MIN; let i = -1; s.t.forEach((x, j) => { if (x <= m && m < x + 15) i = j; }); return { v: i < 0 ? null : s.v[i], t: s.t[i] }; }
 const age = m => m == null ? 1e9 : Date.now() / MIN - m, dot = (m, a = 15, b = 60) => `<i class="dot ${m == null ? 'n' : age(m) > b ? 'b' : age(m) > a ? 'w' : ''}"></i>`;
 
 /* ---------- graf ---------- */
@@ -695,7 +717,7 @@ function spark(s, color, n = 180) { const ix = s.v.map((v, i) => i).slice(-n).fi
 $('#kpi').addEventListener('pointermove', e => { const s = e.target.closest('.k')?.querySelector('svg[data-s]'), q = s && SPK[s.dataset.s]; document.querySelectorAll('#kpi .sx').forEach(x => x.setAttribute('d', '')); if (!q) return hideTip(); const r = s.getBoundingClientRect(), f = (e.clientX - r.left) / r.width; if (f < -.02 || f > 1.02) return hideTip(); const i = Math.round(Math.max(0, Math.min(1, f)) * (q.v.length - 1)), x = i / (q.v.length - 1) * 100; s.querySelector('.sx').setAttribute('d', `M${x} 0V50`); showTip(e, `<span class="mu">${dhm(q.t[i])}</span><br><b>${nf(q.v[i])} MW</b>`); });
 $('#kpi').addEventListener('pointerleave', () => { hideTip(); document.querySelectorAll('#kpi .sx').forEach(x => x.setAttribute('d', '')); });
 function kpis() { SPK = [];
-  const ld = cur(N.load), f = cur(N.freq), im = cur(N.imb), fl = cur(N.flows.SUM.a), g = genS(24), gi = lastOf(g.v), ex = fl.v < 0, c = ex ? 'var(--ex)' : 'var(--im)', fd = f.v == null ? 0 : Math.max(-1, Math.min(1, (f.v - 50) / .2)) * 80;
+  const ld = cur(N.load), f = cur(N.freq), im = cur(N.imb), fl = cur(N.flows.SUM.a), g = genS(24), gi = N.gen ? genI() : -1, ex = fl.v < 0, c = ex ? 'var(--ex)' : 'var(--im)', fd = f.v == null ? 0 : Math.max(-1, Math.min(1, (f.v - 50) / .2)) * 80;
   const gauge = `<svg viewBox="0 0 100 50">${[[-80, -40, '#ff6257'], [-40, -20, '#ffb224'], [-20, 20, '#4be08a'], [20, 40, '#ffb224'], [40, 80, '#ff6257']].map(([a, b, k]) => { const p = d => [50 + 40 * Math.sin(d * Math.PI / 180), 47 - 40 * Math.cos(d * Math.PI / 180)].map(v => v.toFixed(1)).join(' '); return `<path d="M${p(a + 1.5)}A40 40 0 0 1 ${p(b - 1.5)}" fill="none" stroke="${k}" stroke-width="6"/>`; }).join('')}<path d="M50 47V16" stroke="#fff" stroke-width="2.5" stroke-linecap="round" style="transform-origin:50px 47px;transform:rotate(${fd}deg);transition:transform .8s"/><circle cx="50" cy="47" r="3.5" fill="#fff"/></svg>`;
   const K = [['load', ld.v, 'MW', spark(mins(N.load), '#59b8ff'), L(`minutový průměr v ${hm(ld.t)}`, `1-min average at ${hm(ld.t)}`), ld.t, 0],
     ['gen', g.v[gi], 'MW', spark(g, '#ffffff', 96), gi < 0 ? '' : L(`průměr ${hm(g.t[gi])}–${hm(g.t[gi] + 15)}`, `average ${hm(g.t[gi])}–${hm(g.t[gi] + 15)}`), gi < 0 ? null : g.t[gi] + 30, 0],
@@ -705,21 +727,23 @@ function kpis() { SPK = [];
   $('#kpi').innerHTML = K.map(([k, v, u, s, p, m, d, x]) => `<button class="k" data-m="${k}"><h2><span>${t(k)}</span>${x || ''}</h2><div class="v">${k === 'imb' && v > 0 ? '+' : ''}${nf(v, d)}<small>${u}</small></div>${s}<p><span>${m == null ? '' : p}</span>${dot(m)}</p></button>`).join('');
   const d = Math.abs((f.v ?? 50) - 50), a = (Date.now() - N.at) / MIN, st = a > 8 ? ['late', 'w'] : d <= .05 ? ['norm', ''] : d <= .2 ? ['dev', 'w'] : ['off', 'b'];
   $('#state').innerHTML = `<i class="dot ${st[1]}"></i>${t(st[0])}${st[0] === 'late' ? ` (${nf(a)} min)` : ''}`; $('#state').title = L('Vlastní orientační hodnocení: do 50 mHz běžné pásmo, do 200 mHz zvýšená odchylka. Není to úřední stav soustavy.', 'Own indicative rating: up to 50 mHz normal, up to 200 mHz larger deviation. Not an official grid status.');
-  const p = priceNow(); $('#sum').textContent = L(`Česko spotřebovává ${nf(ld.v / 1000, 1)} GW a ${ex ? 'vyváží' : 'dováží'} ${nf(Math.abs(fl.v) / 1000, 1)} GW.`, `Czechia uses ${nf(ld.v / 1000, 1)} GW and ${ex ? 'exports' : 'imports'} ${nf(Math.abs(fl.v) / 1000, 1)} GW.`) + (p.v == null ? '' : L(` Cena je ${nf(p.v)} €/MWh.`, ` Price is ${nf(p.v)} €/MWh.`));
+  const p = priceNow(); if (RT != null) { $('#state').innerHTML = `<i class="dot w"></i>${L('Záznam', 'Replay')} ${hm(RT)}`; } $('#sum').textContent = L(`Česko spotřebovává ${nf(ld.v / 1000, 1)} GW a ${ex ? 'vyváží' : 'dováží'} ${nf(Math.abs(fl.v) / 1000, 1)} GW.`, `Czechia uses ${nf(ld.v / 1000, 1)} GW and ${ex ? 'exports' : 'imports'} ${nf(Math.abs(fl.v) / 1000, 1)} GW.`) + (p.v == null ? '' : L(` Cena je ${nf(p.v)} €/MWh.`, ` Price is ${nf(p.v)} €/MWh.`));
 }
 
 /* ---------- pravý sloupec ---------- */
+function co2At() { const c = N.co2; if (!c?.v.length) return null; if (RT == null) return c.v.at(-1); let i = 0; while (i < c.t.length - 1 && c.t[i + 1] <= RT) i++; return c.v[i]; }
 function mix() {
-  const s = N.gen?.s; if (!s) return; const i = lastOf(s.nuclear), tot = ORDER.reduce((a, k) => a + Math.max(0, s[k][i] || 0), 0), low = ['nuclear', 'hydro', 'wind', 'solar'].reduce((a, k) => a + (s[k][i] || 0), 0);
+  const s = N.gen?.s; if (!s) return; const i = genI(), tot = ORDER.reduce((a, k) => a + Math.max(0, s[k][i] || 0), 0), low = ['nuclear', 'hydro', 'wind', 'solar'].reduce((a, k) => a + (s[k][i] || 0), 0);
   $('#mixt').textContent = `${hm(N.gen.t[i])}–${hm(N.gen.t[i] + 15)}`;
-  $('#mix').innerHTML = `<span>${t('low')} <b>${nf(low / tot * 100)} %</b></span><div class="bar">${ORDER.map(k => `<i style="flex:${Math.max(0, s[k][i] || 0)} 0 0;background:${COL[k]}"></i>`).join('')}</div>` + ORDER.filter(k => k !== 'industrial' || s[k][i] > 0).map(k => `<div class="r"><i style="background:${COL[k]}"></i><span>${t(k)}</span><b>${nf(s[k][i])}</b><span class="mu">${nf(Math.max(0, s[k][i] || 0) / tot * 100)} %</span></div>`).join('');
+  $('#mix').innerHTML = `<span style="display:flex;justify-content:space-between"><span>${t('low')} <b>${nf(low / tot * 100)} %</b></span>${(c => c == null ? '' : `<span>CO₂ <b>${nf(c)} g/kWh</b></span>`)(co2At())}</span><div class="bar">${ORDER.map(k => `<i style="flex:${Math.max(0, s[k][i] || 0)} 0 0;background:${COL[k]}"></i>`).join('')}</div>` + ORDER.filter(k => k !== 'industrial' || s[k][i] > 0).map(k => `<div class="r"><i style="background:${COL[k]}"></i><span>${t(k)}</span><b>${nf(s[k][i])}</b><span class="mu">${nf(Math.max(0, s[k][i] || 0) / tot * 100)} %</span></div>`).join('');
   chart($('#mixc'), mixOpt(24));
 }
 function range(p, fwd = 0) { const e = Math.floor(Date.now() / MIN); return { x0: e - p * 60, x1: e + fwd, now: fwd ? e : 0 }; }
 const mixOpt = p => ({ ...range(p), stack: 1, unit: 'MW', series: ORDER.map(k => ({ name: t(k), color: COL[k], s: p > 24 ? hser(k) : { t: N.gen?.t || [], v: N.gen?.s[k] || [] } })) });
 const SEV = { Extreme: 'b', Severe: 'b', Moderate: 'w' };
 function events() {
-  $('#evt').innerHTML = ['ev', 'out'].map(k => `<button role="tab" aria-selected="${evTab === k}" data-ev="${k}">${t(k)}${k === 'out' && N.outages ? ` ${N.outages.filter(o => o.active).length}` : ''}</button>`).join('');
+  $('#evt').innerHTML = ['ev', 'out', 'fc'].map(k => `<button role="tab" aria-selected="${evTab === k}" data-ev="${k}">${t(k)}${k === 'out' && N.outages ? ` ${N.outages.filter(o => o.active).length}` : ''}</button>`).join('');
+  if (evTab === 'fc') { const f = N.fc; $('#ev').innerHTML = f ? `<small class="mu">${L('Sluneční záření, W/m²', 'Solar radiation, W/m²')}</small><div class="ch" id="f1" style="height:6rem"></div><small class="mu">${L('Vítr ve 100 m, m/s', 'Wind at 100 m, m/s')}</small><div class="ch" id="f2" style="height:6rem"></div><small class="mu">${L('Průměr šesti míst v Česku, model Open-Meteo', 'Average of six places in Czechia, Open-Meteo model')}</small>` : `<p class="mu">${L('Předpověď se načítá.', 'Forecast is loading.')}</p>`; if (f) { const m = Date.now() / MIN, o = { x0: m - 180, x1: m + 2400, now: m, zero: 1 }; chart($('#f1'), { ...o, unit: 'W/m²', series: [{ name: L('Záření', 'Radiation'), color: COL.solar, fill: 1, s: { t: f.t, v: f.sun } }] }); chart($('#f2'), { ...o, unit: 'm/s', dec: 1, series: [{ name: t('wind'), color: COL.wind, fill: 1, s: { t: f.t, v: f.wind } }] }); } return; }
   if (evTab === 'out') { $('#ev').innerHTML = N.outages ? N.outages.map(o => `<div class="e"><i class="dot ${!o.active ? 'n' : o.planned ? 'w' : 'b'}"></i><span>${esc(o.unit)}${o.nominal ? ` <span class="mu">${nf(o.nominal - (o.avail || 0))} / ${nf(o.nominal)} MW</span>` : ''}</span><small>${o.planned ? L('plánovaná', 'planned') : L('vynucená', 'forced')}, ${dhm(o.from / MIN)} – ${dhm(o.to / MIN)}</small></div>`).join('') || `<p class="mu">${L('Žádné hlášené odstávky.', 'No outages reported.')}</p>`
     : `<p class="mu" style="padding-top:.5rem">${L('Odstávky bloků zveřejňuje ENTSO-E jen s bezplatným klíčem. Jakmile správce klíč doplní, objeví se tady samy.', 'Unit outages are published by ENTSO-E and need a free key. They will appear here once the key is added.')}</p>`; return; }
   const w = (N.warn || []).map(w => `<div class="e"><i class="dot ${SEV[w.sev] ?? 'n'}"></i><span>${esc(lang === 'cs' ? w.ev : w.en)}</span><small>${dhm(w.on / MIN)}${w.ex ? ' – ' + dhm(w.ex / MIN) : ''}<br>${esc((w.area || []).map(a => a.replace(/ \(.*/, '').replace(/ kraj$|^Kraj |^Hlavní město /g, '')).join(', '))}</small></div>`).join('');
@@ -799,8 +823,10 @@ function placeCards() {
   return C.map(c => { c.el.style.left = c.x + 'px'; c.el.style.top = c.y + 'px'; const ex = Math.max(c.x, Math.min(c.x + c.w, c.a[0])), ey = Math.max(c.y, Math.min(c.y + c.h, c.a[1])); return `<g style="color:${getComputedStyle(c.el).borderLeftColor}"><path d="M${ex} ${ey}L${c.a[0]} ${c.a[1]}" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${c.a[0]}" cy="${c.a[1]}" r="4" fill="#08141a" stroke="currentColor" stroke-width="2"/></g>`; }).join('');
 }
 function cards() {
-  $('#bcs').innerHTML = Object.entries(BC).map(([k, [n, c]]) => { const a = cur(N.flows[k].a), p = N.flows[k].p[lastOf(N.flows[k].p)], im = a.v > 0, mx = 2000; return `<button class="bc" data-m="b:${k}" style="--c:var(--${im ? 'im' : 'ex'});--w:${Math.min(100, Math.abs(a.v) / mx * 100)}%;--p:${Math.min(100, Math.abs(p) / mx * 100)}%"><span><span>${c(L)}</span><span>${n}</span></span><b>${im ? t('imp') : t('exp')} ${nf(Math.abs(a.v))} MW</b><span class="pl"><span>${t('plan')} ${nf(Math.abs(p))} ${p > 0 ? t('imp').toLowerCase() : t('exp').toLowerCase()}</span><span>${hm(a.t)}</span></span><i></i></button>`; }).join('');
+  $('#bcs').innerHTML = Object.entries(BC).map(([k, [n, c]]) => { const a = cur(N.flows[k].a), p = cur(N.flows[k].p).v, im = a.v > 0, mx = 2000; return `<button class="bc" data-m="b:${k}" style="--c:var(--${im ? 'im' : 'ex'});--w:${Math.min(100, Math.abs(a.v) / mx * 100)}%;--p:${Math.min(100, Math.abs(p) / mx * 100)}%"><span><span>${c(L)}</span><span>${n}</span></span><b>${im ? t('imp') : t('exp')} ${nf(Math.abs(a.v))} MW</b><span class="pl"><span>${t('plan')} ${nf(Math.abs(p))} ${p > 0 ? t('imp').toLowerCase() : t('exp').toLowerCase()}</span><span>${hm(a.t)}</span></span><i></i></button>`; }).join('');
   $('#lay').innerHTML = `<button data-l="all" aria-pressed="${LAY.every(k => lay[k])}">${t('all')}</button>` + LAY.map(k => `<button data-l="${k}" aria-pressed="${!!lay[k]}">${t(k)}</button>`).join('');
+  if (RT == null && !$('#rp').dataset.on) $('#rpb').textContent = '▶ ' + t('play');
+  nodes(); // hned umístit bloky k vedením
   $('#leg').innerHTML = `<span style="color:#ffd98a">━</span> 400 kV&ensp;<span style="color:#59c6a0">━</span> 220 kV&ensp; ${L('Toky jsou součty za celou hranici, ne za jednotlivá vedení.', 'Flows are totals per border, not per line.')}`;
 }
 const wp = Array.from({ length: 620 }, () => ({ a: 1e9 }));
@@ -837,6 +863,16 @@ const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase
 function find(q) { const n = norm(q); if (!n) return; const k = Object.keys(FIND).find(x => norm(x) === n) || Object.keys(FIND).find(x => norm(x).startsWith(n)) || Object.keys(FIND).find(x => norm(x).includes(n)); if (!k) return; if (/^V\d/.test(k)) { lay.lines = true; cards(); } zoomTo(5, ...FIND[k]); $('#find').blur(); }
 $('#fl').innerHTML = Object.keys(FIND).map(k => `<option value="${esc(k)}">`).join(''); $('#find').addEventListener('change', e => find(e.target.value)); $('#find').addEventListener('keydown', e => { if (e.key === 'Enter') find(e.target.value); });
 
+/* ---------- přehrání posledních 24 hodin ---------- */
+let rpH = null;
+function rpShow() { kpis(); mix(); cards(); $('#rpt').textContent = dhm(RT); $('#rps').value = RT - N.t0; }
+function rpTick() { RT += 6; if (RT >= N.t0 + N.load.length - 1) return rpStop(); rpShow(); }
+function rpRun(on) { clearInterval(rpH); rpH = on ? setInterval(rpTick, 125) : null; $('#rpb').textContent = on ? '❚❚ ' + L('Pozastavit', 'Pause') : '▶ ' + L('Pokračovat', 'Resume'); }
+function rpStart() { RT = N.t0 + 20; $('#rp').dataset.on = 1; $('#rps').max = N.load.length - 1; rpShow(); rpRun(true); }
+function rpStop() { clearInterval(rpH); rpH = null; RT = null; delete $('#rp').dataset.on; render(); }
+$('#rpb').onclick = () => { if (!N) return; RT == null ? rpStart() : rpRun(!rpH); }; $('#rpx').onclick = rpStop;
+$('#rps').oninput = e => { if (RT == null) return; rpRun(false); RT = N.t0 + +e.target.value; rpShow(); };
+
 /* ---------- okna s detaily ---------- */
 const dlg = $('#dlg'); let open = null, dp = 24;
 const INFO = {
@@ -846,7 +882,9 @@ const INFO = {
  imb: ['Rozdíl mezi výrobou a spotřebou po započtení plánů. Kladná hodnota znamená přebytek, záporná nedostatek.', 'Difference between supply and demand against schedules. Positive means surplus, negative shortage.'],
  freq: ['Minutové hodnoty. Zelený pás je ±50 mHz kolem 50 Hz. Frekvence je společná pro celou propojenou Evropu.', 'Minute values. The green band is ±50 mHz around 50 Hz. Frequency is shared by the whole interconnected European grid.'],
  price: ['Velkoobchodní čtvrthodinová cena denního trhu OTE, bez distribuce a daní. Ceny na zítřek obvykle vycházejí kolem 14. hodiny.', 'Wholesale 15-minute day-ahead price by OTE, without grid fees and taxes. Prices for tomorrow are usually published around 2 pm.'],
- mix: ['Čtvrthodinové průměry ČEPS podle typu zdroje.', '15-minute averages by ČEPS by source type.'] };
+ co2: ['Gramy CO₂ na vyrobenou kilowatthodinu, údaj přímo od ČEPS.', 'Grams of CO₂ per kWh generated, published by ČEPS.'],
+ mix: ['Čtvrthodinové průměry ČEPS podle typu zdroje. Emise CO₂ najdeš v panelu Zeptej se.', '15-minute averages by ČEPS by source type.'] };
+const ZN = { CZ: ['Česko', 'Czechia'], 'DE-LU': ['Německo', 'Germany'], AT: ['Rakousko', 'Austria'], PL: ['Polsko', 'Poland'], SK: ['Slovensko', 'Slovakia'], HU: ['Maďarsko', 'Hungary'] };
 const DN = { lipno1: 'Lipno I', lipno2: 'Lipno II', hnevkovice: 'Hněvkovice', korensko: 'Kořensko', orlik: 'Orlík', kamyk: 'Kamýk', slapy: 'Slapy', stechovice: 'Štěchovice', vrane: 'Vrané' };
 function openM(k) { open = k; if (k === 'freq' && dp > 24) dp = 24; if (k.startsWith('dam:')) dp = 168; drawM(); if (!dlg.open) dlg.showModal(); drawM(); }
 function shell(title, body, per = '') { dlg.innerHTML = `<div class="dl"><header><h2>${title}</h2><div style="display:flex;gap:1rem;align-items:center">${per}<button class="x" aria-label="${t('close')}">×</button></div></header>${body}</div>`; }
@@ -861,16 +899,18 @@ function drawM() {
   else if (k === 'imb') { s = ser('imb', dp); o = { ...R, zero: 1, unit: u, series: [{ name: t('imb'), color: '#59b8ff', fill: 1, s }] }; }
   else if (k === 'freq') { dis = [168]; s = ser('freq', dp); u = 'Hz'; d = 3; o = { ...R, y: [49.9, 50.1], band: [49.95, 50.05], unit: u, dec: 3, ax: 2, series: [{ name: t('freq'), color: '#59b8ff', w: 1.6, s }] }; }
   else if (k === 'price') { dis = [3]; if (dp < 24) dp = 24; s = priceSer(dp); u = '€/MWh'; d = 1; o = prOpt(dp); ti = t('pr'); }
+  else if (k === 'co2') { dis = [168]; if (dp > 24) dp = 24; u = 'g/kWh'; s = N.co2 || { t: [], v: [] }; o = { ...range(dp), unit: u, series: [{ name: t('co2'), color: '#8d99a3', fill: 1, step: 1, s }] }; }
   else if (k === 'mix') { o = mixOpt(dp); ti = t('mix'); s = genS(dp); }
   else if (k.startsWith('b:')) { const b = k.slice(2); s = neg(ser(b, dp)); ti = `${BC[b][1](L)} <span class="mu">${BC[b][0]}</span>`; info = INFO.net[lang === 'cs' ? 0 : 1]; o = { ...R, zero: 1, unit: u, series: [...(dp <= 24 ? [{ name: t('plan'), color: '#7f949e', dash: 1, w: 1.5, s: neg(mins(N.flows[b].p)) }] : []), { name: t('exp'), color: '#ffb224', fill: 1, s }] }; }
   else if (k.startsWith('dam:')) { const id = k.slice(4), c = N.dams?.d[id] || {}, a = (H?.dams || []).filter(x => x.d[id]?.h != null); s = { t: a.map(x => x.t / MIN), v: a.map(x => x.d[id].h) }; ti = DN[id]; dis = [3]; if (dp < 24) dp = 24; o = { ...range(dp), unit: 'm', dec: 2, ax: 2, series: [{ name: t('level'), color: '#3f9dff', fill: 1, s }] };
-    shell(ti, `<div class="st">${[['level', c.h, 2, 'm n. m.'], ['inflow', c.qin, 1, 'm³/s'], ['outflow', c.qout, 1, 'm³/s'], ['vol', c.V, 1, L('mil. m³', 'million m³')]].map(([a, v, e, w]) => `<div>${t(a)}<b>${nf(v, e)} ${w}</b></div>`).join('')}</div><div class="big ch" id="bg"></div><p>${L('Data Povodí Vltavy, měřeno', 'Data by Povodí Vltavy, measured')} ${dhm(N.dams.t)}. <a href="https://vit20041.github.io/vltavska-kaskada/" target="_blank" rel="noopener">${L('Otevřít simulátor kaskády', 'Open the cascade simulator')}</a></p>`, perB(dis)); chart($('#bg'), o); return; }
+    shell(ti, `<div class="st">${[['level', c.h, 2, 'm n. m.'], ['inflow', c.qin, 1, 'm³/s'], ['outflow', c.qout, 1, 'm³/s'], [L('Výkon, odhad', 'Output, estimate'), damPower(id, N), 1, 'MW'], [L('Instalovaný výkon', 'Installed capacity'), DAM_P[id][6], 1, 'MW'], ['vol', c.V, 1, L('mil. m³', 'million m³')]].map(([a, v, e, w]) => `<div>${t(a)}<b>${nf(v, e)} ${w}</b></div>`).join('')}</div><div class="big ch" id="bg"></div><p>${L('Data Povodí Vltavy, měřeno', 'Data by Povodí Vltavy, measured')} ${dhm(N.dams.t)}. ${L('Skutečný výkon elektrárny není veřejný. Odhad počítáme z odtoku a spádu; při přepadu přes přelivy je nadsazený, pod minimálním průtokem turbín ukazuje nulu.', 'Actual plant output is not public. The estimate uses outflow and head; it is too high when water is spilled and zero below the minimum turbine flow.')} <a href="https://vit20041.github.io/vltavska-kaskada/" target="_blank" rel="noopener">${L('Otevřít simulátor kaskády', 'Open the cascade simulator')}</a></p>`, perB(dis)); chart($('#bg'), o); return; }
   else if (k.startsWith('pl:')) { const p = PL[k.slice(3)], tot = N.gen?.s[p[3]], i = lastOf(tot), ou = (N.outages || []).filter(x => x.active && (x.unit + x.plant).toLowerCase().includes(p[0].split(' ')[0].toLowerCase().slice(0, 6)));
     shell(p[0], `<div class="st"><div>${L('Zdroj', 'Source')}<b>${t(p[3])}</b></div><div>${L('Instalovaný výkon', 'Installed capacity')}<b>${p[4]} MW</b></div><div>${L('Všechny zdroje tohoto typu teď', 'All sources of this type now')}<b>${nf(tot?.[i])} MW</b></div></div><div class="big ch" id="bg"></div><p>${L('Výrobu jednotlivých elektráren v reálném čase nikdo veřejně neposkytuje, graf proto ukazuje součet stejného typu za celé Česko. Výkony jsou z OpenStreetMap a Wikidat.', 'Real-time output of single plants is not public, so the chart shows all Czech sources of the same type. Capacities come from OpenStreetMap and Wikidata.')} ${ou.map(x => esc(x.unit)).join(', ')}</p>`, perB([])); chart($('#bg'), { ...range(dp), zero: 1, unit: 'MW', series: [{ name: t(p[3]), color: COL[p[3]], fill: 1, step: 1, s: dp > 24 ? hser(p[3]) : { t: N.gen?.t || [], v: tot || [] } }] }); return; }
   else if (k.startsWith('ln:')) { const l = LINES[k.slice(3)], n = l.r ? L('Vedení ', 'Line ') + esc(l.r.replace(/;/g, ' + ')) : L('Vedení', 'Line'); const sb = l.b && neg(ser(l.b, dp));
     shell(n, `<div class="st"><div>${L('Napětí', 'Voltage')}<b>${l.v === 4 ? 400 : 220} kV</b></div><div>${L('Druh', 'Type')}<b>${l.b ? L('přeshraniční', 'cross-border') + ', ' + BC[l.b][1](L) : L('vnitrostátní', 'domestic')}</b></div></div>${l.b ? '<div class="big ch" id="bg"></div>' : ''}<p>${l.b ? L('Graf ukazuje součet toků přes celou tuto hranici. Kladně je vývoz, záporně dovoz.', 'The chart shows the total flow across this border. Positive is export, negative import.') : ''} ${L('Zatížení jednotlivých vedení v reálném čase není veřejné. Trasa a číslo jsou z OpenStreetMap.', 'Real-time loading of single lines is not public. Route and number come from OpenStreetMap.')}</p>`, l.b ? perB([]) : ''); if (l.b) chart($('#bg'), { ...R, zero: 1, unit: 'MW', series: [{ name: t('exp'), color: '#ffb224', fill: 1, s: sb }] }); return; }
   else if (k.startsWith('wx:')) { const c = k.slice(3), w = N.wx[c]; shell(CITY[c][0], `<div class="st">${[[L('Teplota', 'Temperature'), w.T, 1, '°C'], [L('Vítr', 'Wind'), w.F, 1, 'm/s'], [L('Nárazy', 'Gusts'), w.G, 1, 'm/s'], [L('Vlhkost', 'Humidity'), w.H, 0, '%'], [L('Srážky za 10 min', 'Rain in 10 min'), w.R, 1, 'mm']].map(q => `<div>${q[0]}<b>${nf(q[1], q[2])} ${q[3]}</b></div>`).join('')}</div><p>${L('Naměřeno na stanici ČHMÚ v', 'Measured at a ČHMÚ station at')} ${hm(w.t)}.</p>`); return; }
-  shell(ti, `${stats(s, u, d, o.x0)}<div class="big ch" id="bg"></div><p>${info}</p>`, perB(dis)); chart($('#bg'), o);
+  const extra = k === 'price' && N.nprice ? `<div class="st">${[['CZ', priceSer(24)], ...Object.entries(N.nprice)].map(([z, q]) => { const m = Date.now() / MIN; let j = -1; q.t.forEach((x, i) => { if (x <= m && m - x < 60) j = i; }); return j < 0 ? '' : `<div>${ZN[z][lang === 'cs' ? 0 : 1]} ${t('now')}<b style="color:${pcol(q.v[j])}">${nf(q.v[j], 1)} €/MWh</b></div>`; }).join('')}</div>` : '';
+  shell(ti, `${stats(s, u, d, o.x0)}<div class="big ch" id="bg"></div>${extra}<p>${info}</p>`, perB(dis)); chart($('#bg'), o);
 }
 let askId = null;
 function askM() { if (!askId) askId = QUESTIONS[0].id; const sc = dlg.querySelector('ul')?.scrollTop || 0, q = QUESTIONS.find(x => x.id === askId); let r = null; try { r = q.a(N, H, F); } catch (e) { console.warn(e); } const hl = r?.hl && (typeof r.hl === 'string' ? r.hl : r.hl[lang]);
@@ -881,10 +921,10 @@ function alM() { const M = ALERT_METRICS; shell(t('al'), `<p>${L('Nastav mez a s
  <table>${rules.map((r, i) => { const m = M.find(x => x.id === r.m); if (!m) return ''; let v = null; try { v = m.get(N); } catch { } return `<tr><td>${esc(m.name[lang])} ${r.op === '>' ? L('nad', 'above') : L('pod', 'below')} ${nf(r.v, m.dec)} ${esc(m.unit)}</td><td class="mu">${L('teď', 'now')} ${nf(v, m.dec)}</td><td><button data-rd="${i}" class="chip">${L('Odebrat', 'Remove')}</button></td></tr>`; }).join('')}</table>${'Notification' in window && Notification.permission === 'default' ? `<div><button class="chip" id="an">${L('Povolit i oznámení systému', 'Allow system notifications too')}</button></div>` : ''}`);
   const d = () => { const m = M.find(x => x.id === $('#am').value); $('#ao').value = m.def.op; $('#av').value = m.def.v; }; d(); $('#am').onchange = d; }
 function checkRules() { rules.forEach(r => { const m = ALERT_METRICS.find(x => x.id === r.m); let v = null; try { v = m.get(N); } catch { } if (v == null) return; const on = r.op === '>' ? v > r.v : v < r.v, k = r.m + r.op + r.v; if (on && !fired[k]) { const x = `${m.name[lang]}: ${nf(v, m.dec)} ${m.unit}`; const d = document.createElement('div'); d.textContent = x; $('#toast').append(d); setTimeout(() => d.remove(), 20000); try { if (Notification.permission === 'granted') new Notification(t('title'), { body: x }); } catch { } } fired[k] = on; }); }
-const SRC = { load: 'ČEPS', flows: 'ČEPS', freq: 'ČEPS', imb: 'ČEPS', re: 'ČEPS', gen: 'ČEPS', plan: 'ČEPS', imbPrice: 'ČEPS', price: 'OTE', fx: 'ČNB', wx: 'ČHMÚ', warn: 'ČHMÚ', wind: 'Open-Meteo', dams: 'Povodí Vltavy', hist: 'ČEPS, OTE', outages: 'ENTSO-E' };
-const SN = { load: ['Spotřeba', 'Demand', 1], flows: ['Přeshraniční toky', 'Cross-border flows', 1], freq: ['Frekvence', 'Frequency', 1], imb: ['Odchylka soustavy', 'System imbalance', 1], re: ['Cena regulační energie', 'Balancing energy price', 2], gen: ['Výroba podle zdroje', 'Generation by source', 3], plan: ['Plán výroby', 'Generation plan', 15], imbPrice: ['Cena odchylky', 'Imbalance price', 5], price: ['Denní trh', 'Day-ahead market', 10], fx: ['Kurz eura', 'Euro rate', 60], wx: ['Měření počasí', 'Weather stations', 5], warn: ['Výstrahy', 'Warnings', 5], wind: ['Vítr a oblačnost (model)', 'Wind and clouds (model)', 30], dams: ['Nádrže a průtoky', 'Reservoirs and flows', 10], hist: ['Posledních 7 dní', 'Last 7 days', 15], outages: ['Odstávky', 'Outages', 15] };
+const SRC = { load: 'ČEPS', flows: 'ČEPS', freq: 'ČEPS', imb: 'ČEPS', re: 'ČEPS', gen: 'ČEPS', plan: 'ČEPS', imbPrice: 'ČEPS', price: 'OTE', fx: 'ČNB', wx: 'ČHMÚ', warn: 'ČHMÚ', wind: 'Open-Meteo', dams: 'Povodí Vltavy', hist: 'ČEPS, OTE', outages: 'ENTSO-E', co2: 'ČEPS', nprice: 'energy-charts.info', fc: 'Open-Meteo' };
+const SN = { load: ['Spotřeba', 'Demand', 1], flows: ['Přeshraniční toky', 'Cross-border flows', 1], freq: ['Frekvence', 'Frequency', 1], imb: ['Odchylka soustavy', 'System imbalance', 1], re: ['Cena regulační energie', 'Balancing energy price', 2], gen: ['Výroba podle zdroje', 'Generation by source', 3], plan: ['Plán výroby', 'Generation plan', 15], imbPrice: ['Cena odchylky', 'Imbalance price', 5], price: ['Denní trh', 'Day-ahead market', 10], fx: ['Kurz eura', 'Euro rate', 60], wx: ['Měření počasí', 'Weather stations', 5], warn: ['Výstrahy', 'Warnings', 5], wind: ['Vítr a oblačnost (model)', 'Wind and clouds (model)', 30], dams: ['Nádrže a průtoky', 'Reservoirs and flows', 10], hist: ['Posledních 7 dní', 'Last 7 days', 15], outages: ['Odstávky', 'Outages', 15], co2: ['Emise CO₂', 'CO₂ intensity', 5], nprice: ['Ceny sousedů', 'Prices next door', 60], fc: ['Předpověď slunce a větru', 'Sun and wind forecast', 60] };
 function srcM() { const g = lang === 'cs' ? 0 : 1; shell(t('src'), `<table><tr><th></th><th>${L('Údaj', 'Data')}</th><th>${L('Zdroj', 'Source')}</th><th>${L('Čas měření', 'Measured')}</th><th>${L('Naposledy staženo', 'Last fetched')}</th><th>${L('Interval', 'Interval')}</th></tr>${Object.entries(N.src).map(([k, s]) => `<tr><td><i class="dot ${s.err ? 'b' : ''}"></i></td><td>${SN[k]?.[g] || k}</td><td>${SRC[k] || ''}</td><td>${s.t ? dhm(s.t / MIN) : '–'}</td><td>${s.ok ? hm(s.ok / MIN) : '–'}${s.err ? ` <span class="bad">${esc(s.err)}</span>` : ''}</td><td>${SN[k]?.[2] || ''} min</td></tr>`).join('')}</table>
- <p>${L('Data sbírá automat na GitHubu a stránka si je každou minutu sama načte. Údaje jsou informativní a neověřené.', 'A collector on GitHub gathers the data and this page reloads it every minute. Figures are informative and unverified.')}</p><p class="mu" style="font-size:.85rem">ČEPS, a.s. · OTE, a.s. · ČNB · ČHMÚ (CC BY 4.0) · Open-Meteo.com (CC BY 4.0) · Povodí Vltavy, s. p. · © OpenStreetMap contributors (ODbL) · Natural Earth · Wikidata</p>`); }
+ <p>${L('Data sbírá automat na GitHubu a stránka si je každou minutu sama načte. Údaje jsou informativní a neověřené.', 'A collector on GitHub gathers the data and this page reloads it every minute. Figures are informative and unverified.')}</p><p class="mu" style="font-size:.85rem">ČEPS, a.s. · OTE, a.s. · ČNB · ČHMÚ (CC BY 4.0) · Open-Meteo.com (CC BY 4.0) · Povodí Vltavy, s. p. · Bundesnetzagentur | SMARD.de (CC BY 4.0), energy-charts.info · © OpenStreetMap contributors (ODbL) · Natural Earth · Wikidata</p>`); }
 dlg.addEventListener('close', () => { open = null; hideTip(); });
 dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('.x')) return dlg.close(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.dp) { dp = +b.dataset.dp; drawM(); } else if (b.dataset.q) { askId = b.dataset.q; drawM(); dlg.querySelector(`[data-q="${askId}"]`).focus(); } else if (b.dataset.rd) { rules.splice(+b.dataset.rd, 1); store.set('rules', rules); drawM(); } else if (b.id === 'aa') { const v = parseFloat($('#av').value); if (isFinite(v)) { rules.push({ m: $('#am').value, op: $('#ao').value, v }); store.set('rules', rules); drawM(); checkRules(); } } else if (b.id === 'an') Notification.requestPermission().then(drawM); });
 
@@ -903,7 +943,7 @@ ms.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { 
 $('#mix').onclick = () => N && openM('mix'); $('#c2').onclick = () => N && openM('price'); $('#c2').style.cursor = 'pointer'; $('#bAsk').onclick = () => N && openM('ask'); $('#bRec').onclick = () => N && openM('rec'); $('#bAl').onclick = () => N && openM('al'); $('#srcb').onclick = () => N && openM('src'); $('#bTv').onclick = tvOn; $('#tvx').onclick = tvOff;
 $('#z1').onclick = () => zoomTo(goal.k * 1.6, goal.x, goal.y); $('#z2').onclick = () => zoomTo(goal.k / 1.6, goal.x, goal.y); $('#z0').onclick = () => zoomTo(1);
 $('#bLang').onclick = () => { lang = lang === 'cs' ? 'en' : 'cs'; store.set('lang', lang); stat(); render(); };
-function stat() { document.documentElement.lang = lang; document.title = t('title'); document.querySelectorAll('[data-i]').forEach(e => e.textContent = t(e.dataset.i)); $('#bLang').textContent = lang === 'cs' ? 'English' : 'Česky'; $('#tvx').textContent = t('exit'); $('#find').placeholder = L('Najít na mapě', 'Find on map'); $('#find').ariaLabel = $('#find').placeholder; $('#z1').ariaLabel = L('Přiblížit', 'Zoom in'); $('#z2').ariaLabel = L('Oddálit', 'Zoom out'); $('#z0').ariaLabel = L('Celá mapa', 'Whole map'); if (!N) $('#state').innerHTML = `<i class="dot n"></i>${t('nod')}`; }
+function stat() { document.documentElement.lang = lang; document.title = t('title'); document.querySelectorAll('[data-i]').forEach(e => e.textContent = t(e.dataset.i)); $('#bLang').textContent = lang === 'cs' ? 'English' : 'Česky'; $('#tvx').textContent = t('exit'); $('#rpx').textContent = t('live'); $('#rps').ariaLabel = L('Čas záznamu', 'Replay time'); $('#find').placeholder = L('Najít na mapě', 'Find on map'); $('#find').ariaLabel = $('#find').placeholder; $('#z1').ariaLabel = L('Přiblížit', 'Zoom in'); $('#z2').ariaLabel = L('Oddálit', 'Zoom out'); $('#z0').ariaLabel = L('Celá mapa', 'Whole map'); if (!N) $('#state').innerHTML = `<i class="dot n"></i>${t('nod')}`; }
 function render() { if (!N) return; for (const f of [kpis, mix, events, cards, bottom, ticker]) try { f(); } catch (e) { console.error(f.name, e); } dirty = true; $('#srcb').innerHTML = `${dot(N.at / MIN, 5, 30)}${L('Data z', 'Data as of')} ${hm(N.at / MIN)}`; if (open && !['al'].includes(open)) drawM(); }
 
 /* ---------- načítání ---------- */
@@ -911,9 +951,9 @@ const getJ = async u => { const r = await fetch(BASE + u, { signal: AbortSignal.
 async function load() {
   const m = Math.floor(Date.now() / MIN); let n = null; for (const k of [m, m - 1, m - 2, m - 3]) { if (N && Math.floor(N.at / MIN) >= k) break; try { n = await getJ(`m/${k}.json`); break; } catch { } }
   if (!n && (!N || Date.now() - N.at > 4 * MIN)) try { n = await getJ('now.json'); } catch { }
-  if (n && (!N || n.at > N.at)) { N = n; mkCloud(); store.set('last', n); checkRules(); } render();
+  if (n && RT == null && (!N || n.at > N.at)) { N = n; mkCloud(); store.set('last', n); checkRules(); } if (RT == null) render();
 }
-async function loadH() { try { H = await getJ('hist.json'); render(); } catch { } }
+async function loadH() { try { H = await getJ('hist.json'); if (RT == null) render(); } catch { } }
 const SEC = 48; // automat ukládá kolem 30. sekundy
 function tick() { const d = new Date(), s = d.getSeconds(), w = (SEC - s + 60) % 60 || 60; $('#ct').textContent = df({ hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }, d); $('#cd').textContent = df({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, d); $('#nt').textContent = w; $('#nc').style.strokeDashoffset = 94.2 * (1 - w / 60); $('#next').setAttribute('aria-label', L(`Další aktualizace za ${w} s`, `Next update in ${w} s`)); if (s === SEC) load(); }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { size(); render(); }, 120); }); new ResizeObserver(() => { if (mp.clientWidth !== vw || mp.clientHeight !== vh) size(); }).observe(mp);

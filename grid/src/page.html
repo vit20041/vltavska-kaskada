@@ -37,6 +37,7 @@ h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 #lay{position:absolute;left:50%;transform:translateX(-50%);top:.8rem;display:flex;gap:.25rem;background:#0a171ee0;border-radius:.6rem;padding:.25rem}#lay button{padding:.3rem .65rem;border-radius:.4rem;font-size:.85rem;color:var(--mu);white-space:nowrap}#lay button[aria-pressed=true]{background:#1d3a47;color:var(--tx)}
 #zm{position:absolute;right:.8rem;top:50%;display:flex;flex-direction:column;gap:.25rem}#zm button{width:2.1rem;height:2.1rem;background:#0a171ee0;border-radius:.45rem;font-size:1.2rem}#zm button:hover{background:#1d3a47}
 #leg{position:absolute;left:50%;transform:translateX(-50%);bottom:.5rem;font-size:.78rem;color:var(--mu);white-space:nowrap;text-shadow:0 0 4px #071014}
+#rp{position:absolute;left:.8rem;bottom:.6rem;display:flex;gap:.6rem;align-items:center;background:#0a171ee0;border-radius:.6rem;padding:.3rem;font-size:.9rem;z-index:3}#rp button{padding:.35rem .8rem;border-radius:.4rem;background:#1d3a47;white-space:nowrap}#rp button:hover{background:#2a5162}#rps{width:16rem;accent-color:var(--ex)}#rpt{white-space:nowrap;min-width:8.5rem}#rp:not([data-on]) :not(#rpb){display:none}.tv #rp:not([data-on]){display:none}
 #tip{position:fixed;z-index:30;pointer-events:none;background:#142a35;border-radius:.45rem;padding:.45rem .7rem;font-size:.9rem;max-width:20rem;box-shadow:0 6px 20px #0008;opacity:0;transition:opacity .12s}#tip.on{opacity:1}
 #right{grid-area:r;border-left:1px solid var(--ln);display:flex;flex-direction:column;min-height:0;padding:.8rem 1.2rem;gap:.7rem}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}.sh h2{font-size:1.1rem;font-weight:600}.sh .mu{font-size:.84rem;white-space:nowrap}
@@ -62,7 +63,7 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}td,th{text-align:left
 .tv .hb,.tv #lay,.tv #zm,.tv .per{display:none}.tv #tvx{display:block;opacity:.25}.tv #tvx:hover{opacity:1}
 a{color:var(--im)}
 @media(max-width:1000px),(max-aspect-ratio:1/1){html{font-size:15px}body{display:block;height:auto;overflow:auto}header{flex-wrap:wrap;padding:.8rem 1rem;gap:.7rem}#sum{order:9;flex-basis:100%;white-space:normal}#clock{margin-left:auto}.hb{flex-wrap:wrap}
-#kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));border:0}.k{min-height:7.5rem}#map{height:calc(62vw + 13rem);max-height:46rem;touch-action:pan-y}#lay{max-width:96%;overflow:auto;left:2%;transform:none}.bc{width:7.6rem;padding:.3rem .5rem}.bc b{font-size:.98rem}.bc .pl,.bc>span:first-child span:last-child{display:none}#leg{display:none}#right{border:0;border-top:1px solid var(--ln)}#ev{max-height:24rem}#bot{display:block}#bot>section{height:20rem;border:0;border-top:1px solid var(--ln)}footer{height:2.8rem}.ql{grid-template-columns:1fr}.ql ul{max-height:34vh}.an{order:-1}.big{height:17rem}}
+#rps{width:6rem}#rpt{min-width:0}#rp{max-width:96%;font-size:.8rem}#kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));border:0}.k{min-height:7.5rem}#map{height:calc(62vw + 13rem);max-height:46rem;touch-action:pan-y}#lay{max-width:96%;overflow:auto;left:2%;transform:none}.bc{width:7.6rem;padding:.3rem .5rem}.bc b{font-size:.98rem}.bc .pl,.bc>span:first-child span:last-child{display:none}#leg{display:none}#right{border:0;border-top:1px solid var(--ln)}#ev{max-height:24rem}#bot{display:block}#bot>section{height:20rem;border:0;border-top:1px solid var(--ln)}footer{height:2.8rem}.ql{grid-template-columns:1fr}.ql ul{max-height:34vh}.an{order:-1}.big{height:17rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#tk{overflow:auto}}
 </style>
 </head>
@@ -74,7 +75,7 @@ a{color:var(--im)}
  <div id="clock"><b id="ct"></b><span id="cd"></span></div>
 </header>
 <main id="kpi"></main>
-<div id="map"><canvas id="cb"></canvas><canvas id="cw"></canvas><canvas id="cf"></canvas><svg id="ms"></svg><div id="bcs"></div><div id="lay"></div><div id="zm"><button id="z1">+</button><button id="z2">−</button><button id="z0">⌂</button></div><div id="leg"></div></div>
+<div id="map"><canvas id="cb"></canvas><canvas id="cw"></canvas><canvas id="cf"></canvas><svg id="ms"></svg><div id="bcs"></div><div id="lay"></div><div id="zm"><button id="z1">+</button><button id="z2">−</button><button id="z0">⌂</button></div><div id="rp"><button id="rpb"></button><input id="rps" type="range" min="0" max="1440"><b id="rpt"></b><button id="rpx"></button></div><div id="leg"></div></div>
 <aside id="right">
  <div class="sh"><h2 data-i="mix"></h2><span class="mu" id="mixt"></span></div><button id="mix"></button><div id="mixc" class="ch"></div>
  <div class="tabs" id="evt"></div><div id="ev"></div>

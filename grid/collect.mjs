@@ -6,7 +6,8 @@
 // Použití: node grid/collect.mjs <složka větve data> [minut běhu]
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
+import { execFileSync, execFile } from 'node:child_process';
 import { outages } from './entsoe.mjs';
 
 const OUT = process.argv[2] || 'out', RUN_MIN = +(process.argv[3] || 1);
@@ -63,6 +64,8 @@ const jobs = {
     X.gen = { t: g.map(i => i.t / MIN), s: ['coal', 'gas', 'nuclear', 'hydro', 'pumped', 'other', 'industrial', 'wind', 'solar'].reduce((o, k, n) => (o[k] = g.map(i => r(i.v[n + 1])), o), {}) };
     return g.at(-1)?.t; }],
   plan: [15, async now => { const g = await ceps('GenerationPlan', midnight(now), midnight(now) + DAY * 2 - MIN, AGG('QH')); X.plan = { t: g.map(i => i.t / MIN), v: g.map(i => r(i.v[1])) }; return now; }],
+  co2: [5, async now => { const g = (await ceps('Emise', now - DAY - 15 * MIN, now, AGG('QH'))).filter(i => i.v[1] != null); X.co2 = { t: g.map(i => i.t / MIN), v: g.map(i => r(i.v[1])) }; return g.at(-1)?.t; }],
+  nprice: [60, neighbours], fc: [60, forecast],
   imbPrice: [5, async now => { const g = await ceps('OdhadovanaCenaOdchylky', midnight(now), now), m = midnight(now);
     let a = g.map((i, n) => ({ t: m + n * 15 * MIN, v: i.v[2], iv: i.raw.value15 })); while (a.length && !a.at(-1).v) a.pop();   // poslední nula = ještě nevyčísleno
     X.imbPrice = a.length ? { v: r(a.at(-1).v), iv: a.at(-1).iv, day: a.map(x => r(x.v)), t0: m / MIN } : X.imbPrice; return a.length ? a.at(-1).t + 15 * MIN : null; }],
@@ -80,6 +83,27 @@ async function otePrice(day) {
   const j = await get(`https://www.ote-cr.cz/cs/kratkodobe-trhy/elektrina/denni-trh/@@chart-data?report_date=${ymd(day + 12 * 3600e3)}`, {}, 'json');
   const l = (j.data?.dataLine || []).find(d => /^15min cena/.test(d.title)); if (!l?.point?.length) return null;
   return { t0: day / MIN, v: l.point.map(p => r(p.y, 2)) };
+}
+
+// ceny sousedů: energy-charts.info má přísné limity a občas neodpovídá → po jednom, s pauzami; ukládá se jen to, co má licenci CC BY
+async function neighbours(now) {
+  const out = { ...X.nprice }, a = midnight(now), iso = d => ymd(d + 12 * 3600e3); let ok = 0;
+  for (const z of ['DE-LU', 'AT', 'PL', 'SK', 'HU']) {
+    for (let k = 0; k < 3; k++) {
+      try { const j = await get(`https://api.energy-charts.info/price?bzn=${z}&start=${iso(a)}&end=${iso(a + DAY)}`, { timeout: 40000 }, 'json');
+        if (!/CC BY/.test(j.license_info || '')) { log('ceny', z, 'bez volné licence'); delete out[z]; break; }
+        const v = {}; j.unix_seconds.forEach((t, i) => { if (j.price[i] != null) v[t / 60] = r(j.price[i], 2); }); out[z] = { t: Object.keys(v).map(Number), v: Object.values(v) }; ok++; break; }
+      catch (e) { log('ceny', z, e.message); await sleep(25e3); }
+    }
+    await sleep(15e3);
+  }
+  for (const z in out) if (out[z].t.at(-1) * MIN < now) delete out[z]; if (!ok) throw new Error('ceny sousedů nedostupné'); X.nprice = out; return now;
+}
+// předpověď slunečního svitu a větru: průměr šesti míst v Česku
+async function forecast(now) {
+  const a = await get('https://api.open-meteo.com/v1/forecast?latitude=50.1,49.75,49.0,50.2,49.2,49.8&longitude=14.4,13.4,14.5,15.8,16.6,18.2&hourly=shortwave_radiation,wind_speed_100m,temperature_2m&wind_speed_unit=ms&forecast_days=3', {}, 'json');
+  const h = a[0].hourly.time.map(t => Date.parse(t + 'Z') / MIN), m = (k, d) => h.map((_, i) => r(a.reduce((s, p) => s + p.hourly[k][i], 0) / a.length, d));
+  X.fc = { t: h, sun: m('shortwave_radiation', 0), wind: m('wind_speed_100m', 1), T: m('temperature_2m', 1) }; return now;
 }
 
 const STN = [['praha', '0-20000-0-11518'], ['plzen', '0-20000-0-11450'], ['cb', '0-20000-0-11546'], ['hk', '0-203-0-11649'], ['brno', '0-20000-0-11723'], ['ostrava', '0-203-0-11790']];
@@ -119,7 +143,7 @@ async function windGrid() {
 function addDam(t, d) { if (!hist.dams.some(x => x.t === t)) { hist.dams.push({ t, d }); hist.dams.sort((a, b) => a.t - b.t); hist.dams = hist.dams.filter(x => x.t > Date.now() - 8 * DAY); } }
 async function damsJob() {
   const f = path.resolve(OUT, '..', 'pvl.tmp.json');
-  execFileSync(process.execPath, ['fetch_pvl.mjs', f], { timeout: 110000, stdio: ['ignore', 'ignore', 'pipe'] });
+  await promisify(execFile)(process.execPath, ['fetch_pvl.mjs', f], { timeout: 110000 });
   const j = JSON.parse(fs.readFileSync(f, 'utf8')); X.dams = { t: j.tMs / MIN, d: j.dams, praha: j.praha, now: j.now };
   addDam(j.tMs, j.dams); X.damDay = hist.dams.filter(x => x.t > j.tMs - DAY * 1.05).map(x => [x.t / MIN, Object.fromEntries(Object.entries(x.d).map(([k, v]) => [k, [v.h, v.qin, v.qout]]))]);
   return j.tMs;
@@ -160,14 +184,17 @@ try { // doplnění nádrží z trvalého archivu PVL
   for (const c of rows) { const d = {}; head.forEach((k, i) => { const m = k.match(/^(\w+)_(h|V|qin|qout)$/); if (m) (d[m[1]] ??= {})[m[2]] = c[i] === '' ? null : +c[i]; }); if (+c[1] > Date.now() - 8 * DAY) addDam(+c[1], d); }
 } catch (e) { log('archiv nádrží', e.message); }
 
+// pomalé úlohy po prvním kole nezdržují minutový zápis
+const SLOW = new Set(['dams', 'hist', 'nprice', 'fc', 'wind', 'wx', 'price', 'outages']); let round = 0;
 const end = Date.now() + RUN_MIN * MIN, next = {}; let fails = 0;
 do {
   const now = Date.now(), due = Object.keys(jobs).filter(k => now >= (next[k] || 0));
-  await Promise.all(due.map(async k => {
-    const s = X.src[k] ??= {};
+  await Promise.all(due.map(k => { const p = run(k); return k === 'nprice' || (round && SLOW.has(k)) ? null : p; })); round++;
+  async function run(k) {
+    const s = X.src[k] ??= {}; next[k] = Infinity;
     try { const t = await jobs[k][1](now); s.ok = Date.now(); s.t = t || s.t || null; delete s.err; next[k] = now + jobs[k][0] * MIN - 15e3; }
     catch (e) { s.err = String(e.message).split('\n')[0].slice(0, 120); next[k] = now + Math.min(3, jobs[k][0]) * MIN - 15e3; log('chyba', k, s.err); }
-  }));
+  }
   if (S.load?.size > 60 && S.SUM?.size > 60 && S.freq?.size > 60) first = false;
   try { const n = publish(Date.now()); fails = 0; log('uloženo', n, 'B', due.join(' ')); }
   catch (e) { log('publikace selhala', String(e.stderr || e.message).replace(/x-access-token:[^@]*/g, '***').slice(0, 300)); if (++fails > 10) process.exit(1); }
