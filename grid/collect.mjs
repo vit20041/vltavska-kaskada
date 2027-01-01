@@ -54,7 +54,7 @@ let hist = { t: 0, dams: [] }, first = true;
 /* ---------- jednotlivé zdroje: každý má vlastní periodu, chyba jednoho nezastaví ostatní ---------- */
 const from = now => first ? now - DAY - 5 * MIN : now - 40 * MIN;
 const jobs = {
-  load: [1, async now => { for (const i of await ceps('Load', from(now), now + 5 * MIN, AGG('MI'))) put('load', i.t, i.v[2]); return last('load'); }],
+  load: [1, async now => { for (const i of await ceps('Load', from(now), now + 5 * MIN, AGG('MI'))) { put('load', i.t, i.v[2]); if (i.v[1] != null && i.v[2] != null) put('pump', i.t, Math.max(0, i.v[1] - i.v[2])); } return last('load'); }],
   flows: [1, async now => { for (const i of await ceps('CrossborderPowerFlows', from(now), now + 5 * MIN, AGG('MI')))
     for (const [b, [a, p]] of Object.entries(BORDERS)) { put(b, i.t, i.v[a]); put(b + 'p', i.t, i.v[p]); } return last('SUM'); }],
   freq: [1, async now => { for (const i of await ceps('Frekvence', from(now), now + 5 * MIN)) put('freq', i.t, i.v[1]); return last('freq'); }],
@@ -150,7 +150,7 @@ async function damsJob() {
 async function history(now) {
   const a = midnight(now) - 7 * DAY, h = { t: now, t0: a / MIN, step: 15, dams: hist.dams };
   const n = Math.ceil((now - a) / (15 * MIN)), arr = () => Array(n).fill(null), set = (k, t, v, d = 0) => { const i = Math.round((t - a) / (15 * MIN)); if (i >= 0 && i < n) (h[k] ??= arr())[i] = r(v, d); };
-  for (const i of await ceps('Load', a, now, AGG('QH'))) set('load', i.t, i.v[2]);
+  for (const i of await ceps('Load', a, now, AGG('QH'))) { set('load', i.t, i.v[2]); if (i.v[1] != null && i.v[2] != null) set('pump', i.t, Math.max(0, i.v[1] - i.v[2])); }   // čerpání = spotřeba s čerpáním − bez něj
   for (const i of await ceps('Generation', a, now, AGG('QH', '<para1>all</para1>'))) ['coal', 'gas', 'nuclear', 'hydro', 'pumped', 'other', 'industrial', 'wind', 'solar'].forEach((k, q) => set(k, i.t, i.v[q + 1]));
   for (const i of await ceps('CrossborderPowerFlows', a, now, AGG('QH'))) for (const [b, [c]] of Object.entries(BORDERS)) set(b, i.t, i.v[c]);
   for (const i of await ceps('AktualniSystemovaOdchylkaCR', a, now, AGG('QH').replace(/<version>.*/, ''))) set('imb', i.t, i.v[1], 1);
@@ -164,7 +164,7 @@ async function history(now) {
 const git = (...a) => execFileSync('git', a, { cwd: OUT, stdio: 'pipe' });
 function publish(now) {
   const m = Math.floor(now / MIN), m0 = m - N + 1; prune(m0);
-  const o = { v: 1, at: now, t0: m0, load: series('load', m0), freq: series('freq', m0, 3), imb: series('imb', m0), afrr: series('afrr', m0, 1), flows: {}, ...X };
+  const o = { v: 1, at: now, t0: m0, load: series('load', m0), pump: series('pump', m0), freq: series('freq', m0, 3), imb: series('imb', m0), afrr: series('afrr', m0, 1), flows: {}, ...X };
   for (const b of Object.keys(BORDERS)) o.flows[b] = { a: series(b, m0), p: series(b + 'p', m0) };
   const s = JSON.stringify(o), dir = path.join(OUT, 'm'); fs.mkdirSync(dir, { recursive: true });
   for (const f of fs.readdirSync(dir)) if (parseInt(f) < m - 15) fs.unlinkSync(path.join(dir, f));

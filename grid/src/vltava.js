@@ -14,10 +14,10 @@
     ['vrane', 'Vrané', 199.10, 200.10, 8]
   ];
   var T = {
-    cs: { title: 'Podélný profil Vltavské kaskády', pct: '% = poloha hladiny v zásobním rozpětí', io: 'přítok → odtok v m³/s, MW je odhad',
-      ch: 'změna za ', prague: 'Praha', level: 'hladina', fill: 'naplnění rozpětí', inn: 'přítok', out: 'odtok', nod: 'bez dat', asl: 'm n. m.' },
-    en: { title: 'Longitudinal profile of the Vltava cascade', pct: '% = level within the operating range', io: 'inflow → outflow in m³/s, MW estimated',
-      ch: 'change over ', prague: 'Prague', level: 'level', fill: 'range filled', inn: 'inflow', out: 'outflow', nod: 'no data', asl: 'm a.s.l.' }
+    cs: { title: 'Podélný profil Vltavské kaskády', pct: '% = poloha hladiny v zásobním rozpětí', io: 'denní přítok → odtok teď v m³/s, MW je odhad',
+      ch: 'změna za ', prague: 'Praha', level: 'hladina', fill: 'naplnění rozpětí', inn: 'denní přítok', out: 'odtok', nod: 'bez dat', asl: 'm n. m.' },
+    en: { title: 'Longitudinal profile of the Vltava cascade', pct: '% = level within the operating range', io: 'daily inflow → outflow now in m³/s, MW estimated',
+      ch: 'change over ', prague: 'Prague', level: 'level', fill: 'range filled', inn: 'daily inflow', out: 'outflow', nod: 'no data', asl: 'm a.s.l.' }
   };
   var CSS =
     '.vlt-svg{display:block;font-family:inherit;font-variant-numeric:tabular-nums}' +

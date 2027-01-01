@@ -10,8 +10,8 @@
   let host = null, detId = null, NF = null;
   const dref = {}, spin = {}, spd = {}, SYNC = 260, NS = 'http://www.w3.org/2000/svg', root = { dataset: { theme: 'dark' } };
   const css = k => C[k] || '', clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x, lerp = (a, b, t) => a + (b - a) * t, fmt = (x, d = 0) => NF(x, d), fmtQ = q => fmt(q, q >= 100 ? 0 : 1), ROLE = {};
-  const $ = s => s === '#dsvg' ? host : {}, buildDside = () => { }, openUnit = () => { }, unitTxt = x => '≈ ' + fmt(x.P, x.P > 0 && x.P < 9.95 ? 1 : 0) + ' MW';
-  const sim = { D: {}, opump: { Q: 0, P: 0 }, hourOfDay: 12 };
+  const $ = s => s === '#dsvg' ? host : {}, buildDside = () => { }, buildPveSide = () => { }, openUnit = () => { }, unitTxt = x => '≈ ' + fmt(x.P, x.P > 0 && x.P < 9.95 ? 1 : 0) + ' MW';
+  const sim = { D: {}, pve: { V: 0, P: 0, Q: 0, head: 0, man: 0 }, opump: { Q: 0, P: 0 }, hourOfDay: 12 };
   for (const d of Dam.DAMS_DEF) { const x = sim.D[d.id] = new Dam.Dam(d); if (d.units.type !== 'F') x.units.forEach(u => u.nb = d.units.nb); }
 /*DRAW*/
   // živá data → stav díla. Kudy voda teče, veřejné není: kresba počítá nejdřív s turbínami, přebytek jde přes přeliv, případně výpustmi
@@ -27,6 +27,15 @@
   const EN = [['stálé nadržení', 'dead storage'], ['min. provozní', 'min. operating'], ['max. zásobní', 'max. operating'], ['max. retenční', 'max. flood'], ['pilíř (za řezem)', 'pier (behind section)'], ['sypaná hráz s jádrem · koruna', 'embankment dam with core · crest'], ['koruna', 'crest'], ['přeliv 2×10 m · sklopné klapky ↷', 'spillway 2×10 m · flap gates ↷'], ['klapka ↓', 'gate ↓'], ['spodní výpusti', 'bottom outlets'], ['výpusti', 'outlets'], ['přeliv', 'spillway'], ['vtokový objekt', 'intake tower'], ['vtok ▸', 'intake ▸'], ['min. pro turbíny', 'min. for turbines'], ['podzemní strojovna (kaverna)', 'underground powerhouse (cavern)'], ['strojovna', 'powerhouse'], ['směr toku →', 'flow direction →'], ['dolní voda', 'tailwater'], ['m n.m.', 'm a.s.l.'], ['MVE', 'small hydro'], ['do starého koryta', 'to the old river bed'], ['tlakové šachty', 'pressure shafts'], ['spád až', 'head up to'], ['pod 700', 'below 700'], ['výškově zkráceno', 'vertical scale reduced'], ['přístupová štola', 'access tunnel'], ['odpadní tunel', 'tailrace tunnel'], ['jádro', 'core'],
     ['Kaplanova turbína', 'Kaplan turbine'], ['Francisova turbína', 'Francis turbine'], ['nízký spád · velký průtok · lopatky se natáčejí', 'low head · large flow · adjustable blades'], ['vyšší spád · pevné zakřivené lopatky', 'higher head · fixed curved blades'], ['otáčky stálé (synchronní stroj 50 Hz) · výkon = průtok × spád', 'constant speed (50 Hz synchronous) · power = flow × head'], ['generátor', 'generator'], ['hřídel', 'shaft'], ['rozváděcí lopatky', 'guide vanes'], ['oběžné kolo', 'runner'], ['vrtule s natáčivými lopatkami', 'propeller, adjustable blades'], ['disk, věnec, pevné lopatky', 'crown, band, fixed blades'], ['betonová spirála', 'concrete spiral case'], ['ocelová spirála', 'steel spiral case'], ['savka (difuzor)', 'draft tube']];
   function english(svg) { for (const t of svg.querySelectorAll('text')) { const s = t.textContent; let o = s; for (const [a, b] of EN) if (o.includes(a)) o = o.replace(a, b); if (o !== s) t.textContent = o; } }
+  // přečerpávací Štěchovice II: hladina Homole ani chod stroje veřejné nejsou, proto stojí a popisek to říká
+  window.renderPve = function (el, N, ctx) {
+    NF = ctx.nf; const cs = ctx.lang === 'cs', h = N?.dams?.d?.vrane?.h; for (const k in dref) delete dref[k]; for (const k in spin) { delete spin[k]; delete spd[k]; }
+    if (h != null) sim.D.vrane.h = h; sim.pve.V = PVE_DEF.Vmax * .6; sim.pve.P = sim.pve.Q = 0; detId = 'pve';
+    el.innerHTML = `<svg class="rez" viewBox="0 0 1000 560" role="img" aria-label="${ctx.label}"></svg>`; const svg = host = el.firstChild; buildPveDetail(); animPve(0);
+    svg.querySelectorAll('title').forEach(t => t.remove()); const P = dref.pv, u = dref.units[0]; u.g.style.cursor = '';
+    P.tU.textContent = cs ? 'hladina není veřejná' : 'level is not public'; P.wU.setAttribute('opacity', .4); P.dir.textContent = ''; u.lab.textContent = ctx.idle ? (cs ? 'stojí' : 'idle') : (cs ? 'chod není veřejný' : 'status not public'); u.lab2.textContent = ''; if (h == null) P.tD.textContent = '';
+    if (!cs) { english(svg); for (const t of svg.querySelectorAll('text')) for (const [a, b] of [['horní nádrž Homole', 'upper reservoir Homole'], ['ocelový přivaděč · spád', 'steel penstock · head'], ['dolní nádrž = zdrž Vrané (pod hrází Štěchovic)', 'lower reservoir = Vrané (below Štěchovice dam)']]) if (t.textContent.includes(a)) t.textContent = t.textContent.replace(a, b); }
+  };
   window.renderRez = function (el, id, N, ctx) {
     NF = ctx.nf; if (!feed(id, N)) { el.innerHTML = `<p class="mu">${ctx.lang === 'cs' ? 'Pro tohle dílo teď nejsou data.' : 'No data for this dam now.'}</p>`; return; }
     sim.hourOfDay = ctx.hour; for (const k in dref) delete dref[k]; for (const k in dd) delete dd[k]; for (const k in spin) { delete spin[k]; delete spd[k]; }

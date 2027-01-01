@@ -115,3 +115,5 @@ Po dokončení úpravy: pečlivě otestovat (regrese + ostré snímky) a rovnou 
   náhledy elektráren `grid/src/rez.js` (kresby a DAMS_DEF vkládá build přímo z detail.js, core.js a ui.html – po jejich změně sestavit i grid/build.ps1),
   zvětšení dlaždic `maxTile`, stav poslední aktualizace `UP`/`upd`.
 - Toky jsou jen za celé hranice a výroba jen za typy zdrojů; jednotlivá vedení a elektrárny v reálném čase veřejné nejsou – nedopočítávat.
+- Přítok nádrží z PVL je denní hodnota (mění se jednou ráno, zřejmě bilance předchozího dne), odtok je okamžitý. Čerpání přečerpávacích = ČEPS Load value1 − value2
+  (řada `pump`), jen součet za ČR; chod jednotlivých PVE ani hladina Homole veřejné nejsou. Okno Štěchovice II = `openM('pve')`, `renderPve`. Přímé odkazy na zdroje: `srcU` v app.js.
