@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { outages } from './entsoe.mjs';
 
 const OUT = process.argv[2] || 'out', RUN_MIN = +(process.argv[3] || 1);
 const MIN = 60e3, DAY = 86400e3, N = 1441;
@@ -69,8 +70,10 @@ const jobs = {
     if (!o.length) throw new Error('OTE bez cen'); X.price = o; return now; }],
   fx: [60, async now => { const t = await get('https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt');
     const m = t.match(/\|EUR\|([\d,]+)/); if (!m) throw new Error('kurz nenalezen'); X.fx = { eur: +m[1].replace(',', '.'), date: t.split(' ')[0] }; return now; }],
+  outages: [15, async now => { X.outages = await outages(process.env.ENTSOE_TOKEN, now); return now; }],
   wx: [5, weather], warn: [5, warnings], wind: [30, windGrid], dams: [10, damsJob], hist: [15, history],
 };
+if (!process.env.ENTSOE_TOKEN) delete jobs.outages;   // bez bezplatného klíče ENTSO-E se odstávky nesbírají
 const last = n => { const k = S[n] && [...S[n].keys()].sort((a, b) => b - a)[0]; return k ? k * MIN : null; };
 
 async function otePrice(day) {

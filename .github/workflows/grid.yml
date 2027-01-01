@@ -9,7 +9,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: ['grid/collect.mjs', '.github/workflows/grid.yml']
+    paths: ['grid/*.mjs', '.github/workflows/grid.yml']
 
 permissions:
   contents: write
@@ -58,6 +58,8 @@ jobs:
           fi
 
       - name: Sbírat data
+        env:
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
         run: node grid/collect.mjs "$RUNNER_TEMP/data" 330
 
       - name: Spustit další běh

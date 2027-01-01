@@ -101,3 +101,13 @@ Po dokončení úpravy: pečlivě otestovat (regrese + ostré snímky) a rovnou 
 2. Krumlov 2002 v modelu ~530 m³/s (skutečnost ~800) – podíl mezipovodí 0,45 je hrubý.
 3. Prahy obcí orientační – zpřesnit z povodňových plánů.
 4. Přesné uspořádání polí/uzávěrů děl, pokud uživatel dodá technické listy ČEZ/PVL.
+
+## Soustava živě – `energie-zive.html` (1. 1. 2027)
+- Samostatný přehled české elektrizační soustavy + Vltavy: jeden HTML soubor, jde poslat a otevřít odkudkoli (data si tahá z internetu).
+  Web: https://vit20041.github.io/vltavska-kaskada/energie-zive.html. Zdroj `grid/src/{page.html,app.js,ask.js,vltava.js,geo.js}`, sestavení `grid/build.ps1`.
+- Data: `grid/collect.mjs` + `.github/workflows/grid.yml` běží nepřetržitě (5,5 h běh, pak spustí další; cron je pojistka) a každou minutu
+  přepíše větev `data`: `m/<epochová minuta>.json` (obchází 5min mezipaměť raw.githubusercontent.com), `now.json`, `hist.json` (7 dní).
+  Po změně `grid/*.mjs` je nutné zrušit běžící úlohu, jinak nová verze čeká ve frontě.
+- Zdroje: ČEPS (CepsData.asmx, kladný tok = dovoz), OTE, ČNB, ČHMÚ, Open-Meteo, PVL (přes fetch_pvl.mjs). Odstávky ENTSO-E (`grid/entsoe.mjs`) se zapnou
+  až s tajným klíčem repozitáře `ENTSOE_TOKEN`; proti ostrému API zatím neověřeno.
+- Toky jsou jen za celé hranice a výroba jen za typy zdrojů; jednotlivá vedení a elektrárny v reálném čase veřejné nejsou – nedopočítávat.
