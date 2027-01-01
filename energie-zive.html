@@ -672,7 +672,7 @@ const genS = p => p > 24 ? { t: hser('coal').t, v: H ? sumGen(H) : [] } : { t: N
 const ser = (k, p) => p > 24 ? hser(k) : mins(k in N.flows ? N.flows[k].a : N[k] || []);
 function priceSer(p) { const d = p > 24 && H?.price ? Object.values(H.price).sort((a, b) => a.t0 - b.t0) : N.price || []; const o = { t: [], v: [] }; for (const x of d) x.v.forEach((v, i) => { o.t.push(x.t0 + i * 15); o.v.push(v); }); return o; }
 function priceNow() { const s = priceSer(24), m = RT ?? Date.now() / MIN; let i = -1; s.t.forEach((x, j) => { if (x <= m && m < x + 15) i = j; }); return { v: i < 0 ? null : s.v[i], t: s.t[i] }; }
-const age = m => m == null ? 1e9 : Date.now() / MIN - m, dot = (m, a = 15, b = 60) => `<i class="dot ${m == null ? 'n' : age(m) > b ? 'b' : age(m) > a ? 'w' : ''}"></i>`;
+const age = m => m == null ? 1e9 : Date.now() / MIN - m, dot = (m, a = 15, b = 60) => `<i class="dot ${m == null || RT != null ? 'n' : age(m) > b ? 'b' : age(m) > a ? 'w' : ''}"></i>`;
 
 /* ---------- graf ---------- */
 const tip = $('#tip');
@@ -722,7 +722,7 @@ function kpis() { SPK = [];
   const K = [['load', ld.v, 'MW', spark(mins(N.load), '#59b8ff'), L(`minutový průměr v ${hm(ld.t)}`, `1-min average at ${hm(ld.t)}`), ld.t, 0],
     ['gen', g.v[gi], 'MW', spark(g, '#ffffff', 96), gi < 0 ? '' : L(`průměr ${hm(g.t[gi])}–${hm(g.t[gi] + 15)}`, `average ${hm(g.t[gi])}–${hm(g.t[gi] + 15)}`), gi < 0 ? null : g.t[gi] + 30, 0],
     ['net', Math.abs(fl.v), 'MW', spark(neg(mins(N.flows.SUM.a)), ex ? '#ffb224' : '#35d6ff'), L(`součet všech hranic v ${hm(fl.t)}`, `all borders at ${hm(fl.t)}`), fl.t, 0, `<span style="color:${c};font-weight:600">${ex ? t('exp') : t('imp')}</span>`],
-    ['imb', im.v, 'MW', spark(mins(N.imb), '#59b8ff'), L(`+ přebytek, − nedostatek, ${hm(im.t)}`, `+ surplus, − shortage, ${hm(im.t)}`), im.t, 0, N.imbPrice ? `<span class="mu" title="${esc(N.imbPrice.iv)}">${nf(N.imbPrice.v)} Kč/MWh</span>` : ''],
+    ['imb', im.v, 'MW', spark(mins(N.imb), '#59b8ff'), L(`+ přebytek, − nedostatek, ${hm(im.t)}`, `+ surplus, − shortage, ${hm(im.t)}`), im.t, 0, N.imbPrice && RT == null ? `<span class="mu" title="${esc(N.imbPrice.iv)}">${nf(N.imbPrice.v)} Kč/MWh</span>` : ''],
     ['freq', f.v, 'Hz', gauge, L(`cíl 50 Hz, minuta ${hm(f.t)}`, `target 50 Hz, at ${hm(f.t)}`), f.t, 3]];
   $('#kpi').innerHTML = K.map(([k, v, u, s, p, m, d, x]) => `<button class="k" data-m="${k}"><h2><span>${t(k)}</span>${x || ''}</h2><div class="v">${k === 'imb' && v > 0 ? '+' : ''}${nf(v, d)}<small>${u}</small></div>${s}<p><span>${m == null ? '' : p}</span>${dot(m)}</p></button>`).join('');
   const d = Math.abs((f.v ?? 50) - 50), a = (Date.now() - N.at) / MIN, st = a > 8 ? ['late', 'w'] : d <= .05 ? ['norm', ''] : d <= .2 ? ['dev', 'w'] : ['off', 'b'];
@@ -818,7 +818,7 @@ const CP = { HZ50: ['445', [-6.3, -6.4], [-1, -4.6]], TENNET: ['441', [-5.6, 5.2
 const CA = {}; for (const b in CP) { const a = pr(...ANCH[b]), e = LINES.filter(l => l.b === b && l.r.includes(CP[b][0])).map(l => l.pts.at(-1)).sort((p, q) => Math.hypot(p[0] - a[0], p[1] - a[1]) - Math.hypot(q[0] - a[0], q[1] - a[1])); CA[b] = e[0] || a; }
 function placeCards() {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), C = [...document.querySelectorAll('.bc')].map(el => { const b = el.dataset.m.slice(2), a = S(CA[b]), o = CP[b][small ? 2 : 1], w = el.offsetWidth, h = el.offsetHeight; return { el, a, w, h, x: a[0] + o[0] * rem - w / 2, y: a[1] + o[1] * rem - h / 2 }; });
-  const cl = c => { c.x = Math.max(6, Math.min(vw - c.w - 6, c.x)); c.y = Math.max(rem * 3.3, Math.min(vh - c.h - rem * (small ? .5 : 1.9), c.y)); }; C.forEach(cl);
+  const cl = c => { c.x = Math.max(6, Math.min(vw - c.w - 6, c.x)); c.y = Math.max(rem * 3.3, Math.min(vh - c.h - rem * ((small ? .5 : 1.9) + (RT == null ? 0 : 1.9)), c.y)); }; C.forEach(cl);
   for (let n = 0; n < 16; n++) for (let i = 0; i < C.length; i++) for (let j = 0; j < i; j++) { const p = C[i], q = C[j], dx = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x) + 8, dy = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y) + 8; if (dx <= 0 || dy <= 0) continue; if (dx < dy) { const s = p.x < q.x ? -1 : 1; p.x += s * dx / 2; q.x -= s * dx / 2; } else { const s = p.y < q.y ? -1 : 1; p.y += s * dy / 2; q.y -= s * dy / 2; } cl(p); cl(q); }
   return C.map(c => { c.el.style.left = c.x + 'px'; c.el.style.top = c.y + 'px'; const ex = Math.max(c.x, Math.min(c.x + c.w, c.a[0])), ey = Math.max(c.y, Math.min(c.y + c.h, c.a[1])); return `<g style="color:${getComputedStyle(c.el).borderLeftColor}"><path d="M${ex} ${ey}L${c.a[0]} ${c.a[1]}" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${c.a[0]}" cy="${c.a[1]}" r="4" fill="#08141a" stroke="currentColor" stroke-width="2"/></g>`; }).join('');
 }
