@@ -1,0 +1,67 @@
+name: Soustava živě – sběr dat
+
+# Běží nepřetržitě: každý běh sbírá data cca 5,5 h po minutách a pak spustí další.
+# Plánované spuštění je pojistka – díky skupině `grid` nikdy neběží dva sběry zároveň, další jen čeká ve frontě.
+# ZASTAVENÍ: na GitHubu Actions → „Soustava živě – sběr dat“ → … → Disable workflow, a zrušit běžící úlohu.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['grid/collect.mjs', '.github/workflows/grid.yml']
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: grid
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # viz pvl.yml: pvl.cz neposílá mezilehlý certifikát, dohledá se přes AIA; ověřování zůstává zapnuté
+      - name: Doplnit chybějící mezilehlé certifikáty pvl.cz (AIA)
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/ca"; cd "$RUNNER_TEMP/ca"
+          openssl s_client -connect www.pvl.cz:443 -servername www.pvl.cz </dev/null 2>/dev/null | openssl x509 -out last.pem
+          : > extra-ca.pem
+          for i in 1 2 3 4; do
+            url=$(openssl x509 -in last.pem -noout -ext authorityInfoAccess 2>/dev/null | sed -n 's/.*CA Issuers - URI:\(.*\)/\1/p' | head -1)
+            [ -z "$url" ] && break
+            curl -sSfL --max-time 20 "$url" -o ca.bin
+            openssl x509 -inform DER -in ca.bin -out last.pem 2>/dev/null || openssl x509 -in ca.bin -out last.pem
+            cat last.pem >> extra-ca.pem
+            openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt last.pem >/dev/null 2>&1 && break
+          done
+          echo "NODE_EXTRA_CA_CERTS=$PWD/extra-ca.pem" >> "$GITHUB_ENV"
+
+      - name: Připravit větev data
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          D="$RUNNER_TEMP/data"; URL="https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
+          git config --global user.name  "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git clone -q --depth 1 --branch data "$URL" "$D"; then
+            git init -q -b data "$D"; git -C "$D" remote add origin "$URL"; git -C "$D" commit -q --allow-empty -m "Data soustavy"
+          fi
+
+      - name: Sbírat data
+        run: node grid/collect.mjs "$RUNNER_TEMP/data" 330
+
+      - name: Spustit další běh
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sleep 30; gh workflow run grid.yml --repo "${{ github.repository }}" --ref main
