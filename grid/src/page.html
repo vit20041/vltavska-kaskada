@@ -53,13 +53,13 @@ h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 footer{grid-area:t;border-top:1px solid var(--ln);display:flex;align-items:center;overflow:hidden;font-size:.95rem;position:relative}
 #tk{flex:1;overflow:hidden;white-space:nowrap;-webkit-mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000);mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000)}#tk div{display:inline-block;animation:tk var(--d,60s) linear infinite}#tk span{margin-right:3.5rem}#tk:hover div{animation-play-state:paused}@keyframes tk{to{transform:translateX(-50%)}}
 #srcb{padding:0 1.2rem;height:100%;display:flex;align-items:center;gap:.5rem;color:var(--mu);white-space:nowrap}#srcb:hover{color:var(--tx)}
-dialog{margin:auto;width:min(68rem,94vw);max-height:90vh;border:0;border-radius:1rem;background:var(--pn);color:var(--tx);padding:0;box-shadow:0 30px 90px #000c}dialog::backdrop{background:#030a0dcc}dialog[open]{animation:in .28s cubic-bezier(.2,.9,.3,1)}@keyframes in{from{opacity:0;transform:translateY(14px) scale(.985)}}
+dialog{margin:auto;width:min(68rem,94vw);max-height:90vh;border:0;border-radius:1rem;background:var(--pn);color:var(--tx);padding:0;box-shadow:0 30px 90px #000c}dialog::backdrop{background:#030a0dcc}dialog[open]{animation:fd .2s ease-out}@keyframes fd{from{opacity:0}}@keyframes in{from{opacity:0;transform:translateY(14px) scale(.985)}}
 .dl{padding:1.4rem 1.6rem;display:flex;flex-direction:column;gap:1rem}.dl header{padding:0;border:0;justify-content:space-between;align-items:flex-start}.dl h2{font-size:1.6rem}.x{font-size:1.5rem;line-height:1;padding:.3rem .6rem;border-radius:.4rem}.x:hover{background:var(--pn2)}
 .big{height:24rem;flex:none!important;position:relative}.st{display:flex;flex-wrap:wrap;gap:.6rem 2.2rem}.st div{font-size:.88rem;color:var(--mu)}.st b{display:block;color:var(--tx);font-size:1.35rem;font-weight:600}
 .dl p{max-width:65ch;color:#c5d3d9}.ql{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;min-height:24rem}.ql ul{list-style:none;padding:0;max-height:60vh;overflow:auto;scrollbar-width:thin}.ql li button{width:100%;text-align:left;padding:.55rem .8rem;border-radius:.5rem}.ql li button:hover{background:var(--pn2)}.ql li button[aria-pressed=true]{background:#1d3a47}.an{align-self:start;padding:1.2rem;background:var(--pn2);border-radius:.8rem;font-size:1.2rem;position:sticky;top:0}.an b{display:block;font-size:2.4rem;line-height:1.15;margin-bottom:.5rem;color:var(--ex)}
 table{border-collapse:collapse;width:100%;font-size:.95rem}td,th{text-align:left;padding:.45rem .8rem .45rem 0;border-bottom:1px solid var(--ln);font-weight:400;vertical-align:top}th{color:var(--mu)}
 .rule{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.rule select,.rule input{background:var(--pn2);border:1px solid var(--ln);border-radius:.45rem;padding:.45rem .6rem}.rule input{width:7rem}.pri{background:var(--ex);color:#1a1100;padding:.5rem 1.1rem;border-radius:.5rem;font-weight:600}.pri:hover{background:#ffc453}
-#toast{position:fixed;right:1.4rem;top:5rem;z-index:40;display:flex;flex-direction:column;gap:.5rem}#toast div{background:#3a2500;border-left:4px solid var(--ex);padding:.8rem 1.1rem;border-radius:.5rem;max-width:24rem;animation:in .3s}
+#toast{position:fixed;inset:5rem 1.4rem auto auto;margin:0;padding:0;border:0;background:none;color:inherit;overflow:visible;z-index:40}#toast div+div{margin-top:.5rem}#toast div{background:#3a2500;border-left:4px solid var(--ex);padding:.8rem 1.1rem;border-radius:.5rem;max-width:24rem;animation:in .3s}
 #tvx{display:none;position:fixed;right:1rem;bottom:3.3rem;z-index:20;padding:.4rem .9rem;border-radius:.5rem;background:#142a35cc}
 .tv .hb,.tv #lay,.tv #zm,.tv .per{display:none}.tv #tvx{display:block;opacity:.25}.tv #tvx:hover{opacity:1}
 .sh .fs{margin-left:-.1rem;padding:0 .35rem;border-radius:.35rem;font-size:1.15rem;line-height:1.3;color:var(--mu);flex:none}.sh .fs:hover{background:var(--pn2);color:var(--tx)}.sh h2{flex:1;white-space:nowrap}
@@ -92,7 +92,7 @@ a{color:var(--im)}
  <section><div class="sh"><h2 data-i="vl"></h2><span class="mu" id="vlt"></span><button class="fs" data-f="vlt"></button></div><div class="ch" id="c3"></div></section>
 </div>
 <footer><button id="srcb"></button><div id="tk"><div></div></div></footer>
-<button id="tvx"></button><div id="tip"></div><div id="toast" role="status"></div><dialog id="dlg"></dialog>
+<button id="tvx"></button><div id="tip"></div><div id="toast" role="status" popover="manual"></div><dialog id="dlg"></dialog>
 <script>/*GEO*/</script>
 <script>/*ASK*/</script>
 <script>/*VLTAVA*/</script>
