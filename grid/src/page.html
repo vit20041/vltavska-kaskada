@@ -23,6 +23,7 @@ h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 .hb{display:flex;gap:.4rem}.hb button,.chip{padding:.4rem .8rem;border-radius:.5rem;background:var(--pn2);font-size:.95rem;white-space:nowrap;transition:background .15s}.hb button:hover,.chip:hover{background:#1a333f}
 #find{width:9.5rem;background:var(--pn2);border:1px solid var(--ln);border-radius:.5rem;padding:.35rem .7rem;font-size:.95rem}#find::placeholder{color:var(--mu)}
 #clock{text-align:right;line-height:1.1;white-space:nowrap}#clock b{font-size:1.75rem;font-weight:600;letter-spacing:.01em}#clock span{display:block;font-size:.82rem;color:var(--mu)}
+#upd{text-align:right;line-height:1.25;white-space:nowrap;min-width:13rem;border-radius:.4rem;padding:.2rem .4rem;margin-right:-.9rem}#upd:hover{background:var(--pn2)}#upd b{font-weight:500;font-size:.95rem;display:flex;align-items:center;justify-content:flex-end;gap:.45rem}#upd span{font-size:.82rem;color:var(--mu)}#upd[data-st=err] b{color:var(--bad)}
 #next{width:2.5rem;height:2.5rem;flex:none}#next circle{fill:none;stroke-width:3}#next text{font-size:11px;fill:var(--tx);text-anchor:middle}
 #kpi{grid-area:k;display:flex;flex-direction:column;border-right:1px solid var(--ln);min-height:0}
 .k{flex:1;min-height:0;text-align:left;padding:.5rem 1.2rem;border-bottom:1px solid var(--ln);display:grid;grid-template:auto 1fr auto/1fr 7rem;align-items:center;transition:background .15s}.k:last-child{border:0}.k:hover{background:var(--pn2)}
@@ -35,7 +36,7 @@ h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 .bc{position:absolute;width:11.6rem;padding:.55rem .75rem;text-align:left;background:#0a171ee0;border-radius:.55rem;border-left:3px solid var(--c);transition:transform .2s,background .2s}.bc:hover{background:#132731;transform:translateY(-2px)}
 .bc span{font-size:.85rem;color:var(--mu);display:flex;justify-content:space-between}.bc b{display:block;font-size:1.35rem;color:var(--c);line-height:1.2;white-space:nowrap}.bc i{display:block;height:4px;background:#1d323c;border-radius:2px;margin-top:.35rem;position:relative}.bc i::before{content:"";position:absolute;inset:0;width:var(--w);background:var(--c);border-radius:2px;transition:width .8s}.bc i::after{content:"";position:absolute;left:var(--p);top:-3px;height:10px;width:2px;background:#fff}
 #lay{position:absolute;left:50%;transform:translateX(-50%);top:.8rem;display:flex;gap:.25rem;background:#0a171ee0;border-radius:.6rem;padding:.25rem}#lay button{padding:.3rem .65rem;border-radius:.4rem;font-size:.85rem;color:var(--mu);white-space:nowrap}#lay button[aria-pressed=true]{background:#1d3a47;color:var(--tx)}
-#zm{position:absolute;right:.8rem;top:50%;display:flex;flex-direction:column;gap:.25rem}#zm button{width:2.1rem;height:2.1rem;background:#0a171ee0;border-radius:.45rem;font-size:1.2rem}#zm button:hover{background:#1d3a47}
+#zm{position:absolute;right:.8rem;top:calc(50% - 3.4rem);display:flex;flex-direction:column;gap:.25rem}#zm button{width:2.1rem;height:2.1rem;background:#0a171ee0;border-radius:.45rem;font-size:1.2rem}#zm button:hover{background:#1d3a47}
 #leg{position:absolute;left:50%;transform:translateX(-50%);bottom:.5rem;font-size:.78rem;color:var(--mu);white-space:nowrap;text-shadow:0 0 4px #071014}
 #rp{position:absolute;left:.8rem;bottom:.6rem;display:flex;gap:.6rem;align-items:center;background:#0a171ee0;border-radius:.6rem;padding:.3rem;font-size:.9rem;z-index:3}#rp button{padding:.35rem .8rem;border-radius:.4rem;background:#1d3a47;white-space:nowrap}#rp button:hover{background:#2a5162}#rps{width:16rem;accent-color:var(--ex)}#rpt{white-space:nowrap;min-width:8.5rem}#rp:not([data-on]) :not(#rpb){display:none}.tv #rp:not([data-on]){display:none}
 #tip{position:fixed;z-index:30;pointer-events:none;background:#142a35;border-radius:.45rem;padding:.45rem .7rem;font-size:.9rem;max-width:20rem;box-shadow:0 6px 20px #0008;opacity:0;transition:opacity .12s}#tip.on{opacity:1}
@@ -61,6 +62,11 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}td,th{text-align:left
 #toast{position:fixed;right:1.4rem;top:5rem;z-index:40;display:flex;flex-direction:column;gap:.5rem}#toast div{background:#3a2500;border-left:4px solid var(--ex);padding:.8rem 1.1rem;border-radius:.5rem;max-width:24rem;animation:in .3s}
 #tvx{display:none;position:fixed;right:1rem;bottom:3.3rem;z-index:20;padding:.4rem .9rem;border-radius:.5rem;background:#142a35cc}
 .tv .hb,.tv #lay,.tv #zm,.tv .per{display:none}.tv #tvx{display:block;opacity:.25}.tv #tvx:hover{opacity:1}
+.sh .fs{margin-left:-.1rem;padding:0 .35rem;border-radius:.35rem;font-size:1.15rem;line-height:1.3;color:var(--mu);flex:none}.sh .fs:hover{background:var(--pn2);color:var(--tx)}.sh h2{flex:1;white-space:nowrap}
+.k h2{position:relative}.k h2 i{font-style:normal;color:var(--mu);margin-left:.4rem;line-height:1;font-size:1.15rem}.k h2 span{white-space:nowrap}.k h2 span:first-child{flex:1}.k h2 span.mu{font-size:.85rem;align-self:center}.k h2 i:hover{color:var(--tx)}
+.max{position:fixed!important;inset:0;z-index:15;width:auto!important;height:auto!important;max-height:none!important;background:var(--bg);border:0!important}#bot>section.max{padding:1.6rem 2rem;gap:.8rem}.max .sh h2{font-size:1.7rem}.max .ch text{font-size:1rem}.max .sh .fs{font-size:1.6rem}.hasmax footer,.hasmax #tk div{animation-play-state:paused}
+#right.max{display:grid;grid-template:auto auto minmax(0,1fr)/1fr 1fr;gap:1rem 3rem;padding:1.6rem 2rem}#right.max .sh{grid-column:1/3}#right.max #mix{grid-area:2/1}#right.max #mixc{grid-area:3/1;height:auto}#right.max #evt{grid-area:2/2;align-self:start}#right.max #ev{grid-area:2/2/4/3;margin-top:3rem;max-height:none}
+dialog.full{width:98vw;height:97vh;max-width:none;max-height:none}.full .dl{height:100%;padding:1.1rem 1.4rem;gap:.7rem}.full .big{flex:1!important;height:auto;min-height:12rem}.full .big text{font-size:1rem}.full .ql{flex:1;min-height:0}.full .ql ul{max-height:none}#pf{flex:1;min-height:0}.tv .fs,.tv .k h2 i{display:none}
 a{color:var(--im)}
 @media(max-width:1000px),(max-aspect-ratio:1/1){html{font-size:15px}body{display:block;height:auto;overflow:auto}header{flex-wrap:wrap;padding:.8rem 1rem;gap:.7rem}#sum{order:9;flex-basis:100%;white-space:normal}#clock{margin-left:auto}.hb{flex-wrap:wrap}
 #rps{width:6rem}#rpt{min-width:0}#rp{max-width:96%;font-size:.8rem}#kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));border:0}.k{min-height:7.5rem}#map{height:calc(62vw + 13rem);max-height:46rem;touch-action:pan-y}#lay{max-width:96%;overflow:auto;left:2%;transform:none}.bc{width:7.6rem;padding:.3rem .5rem}.bc b{font-size:.98rem}.bc .pl,.bc>span:first-child span:last-child{display:none}#leg{display:none}#right{border:0;border-top:1px solid var(--ln)}#ev{max-height:24rem}#bot{display:block}#bot>section{height:20rem;border:0;border-top:1px solid var(--ln)}footer{height:2.8rem}.ql{grid-template-columns:1fr}.ql ul{max-height:34vh}.an{order:-1}.big{height:17rem}}
@@ -71,25 +77,26 @@ a{color:var(--im)}
 <header>
  <h1 data-i="title"></h1><div id="state"></div><div id="sum" aria-live="polite"></div>
  <div class="hb"><input id="find" list="fl" autocomplete="off"><datalist id="fl"></datalist><button id="bAsk" data-i="ask"></button><button id="bRec" data-i="rec"></button><button id="bAl" data-i="al"></button><button id="bTv" data-i="tv"></button><button id="bLang"></button></div>
- <svg id="next" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" stroke="#1d323c"/><circle id="nc" cx="18" cy="18" r="15" stroke="#35d6ff" stroke-linecap="round" stroke-dasharray="94.2" transform="rotate(-90 18 18)"/><text id="nt" x="18" y="22"></text></svg>
+ <button id="upd" aria-live="off"></button><svg id="next" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" stroke="#1d323c"/><circle id="nc" cx="18" cy="18" r="15" stroke="#35d6ff" stroke-linecap="round" stroke-dasharray="94.2" transform="rotate(-90 18 18)"/><text id="nt" x="18" y="22"></text></svg>
  <div id="clock"><b id="ct"></b><span id="cd"></span></div>
 </header>
 <main id="kpi"></main>
-<div id="map"><canvas id="cb"></canvas><canvas id="cw"></canvas><canvas id="cf"></canvas><svg id="ms"></svg><div id="bcs"></div><div id="lay"></div><div id="zm"><button id="z1">+</button><button id="z2">−</button><button id="z0">⌂</button></div><div id="rp"><button id="rpb"></button><input id="rps" type="range" min="0" max="1440"><b id="rpt"></b><button id="rpx"></button></div><div id="leg"></div></div>
+<div id="map"><canvas id="cb"></canvas><canvas id="cw"></canvas><canvas id="cf"></canvas><svg id="ms"></svg><div id="bcs"></div><div id="lay"></div><div id="zm"><button id="z1">+</button><button id="z2">−</button><button id="z0">⌂</button><button class="fs" data-f="#map"></button></div><div id="rp"><button id="rpb"></button><input id="rps" type="range" min="0" max="1440"><b id="rpt"></b><button id="rpx"></button></div><div id="leg"></div></div>
 <aside id="right">
- <div class="sh"><h2 data-i="mix"></h2><span class="mu" id="mixt"></span></div><button id="mix"></button><div id="mixc" class="ch"></div>
+ <div class="sh"><h2 data-i="mix"></h2><span class="mu" id="mixt"></span><button class="fs" data-f="#right"></button></div><button id="mix"></button><div id="mixc" class="ch"></div>
  <div class="tabs" id="evt"></div><div id="ev"></div>
 </aside>
 <div id="bot">
- <section><div class="sh"><h2 data-i="lg"></h2><span id="lgl" style="font-size:.88rem;flex:1;white-space:nowrap"></span><div class="tabs per" id="per"></div></div><div class="ch" id="c1"></div></section>
- <section><div class="sh"><h2 data-i="pr"></h2><span class="mu" id="prt"></span></div><div id="pnow"></div><div class="ch" id="c2"></div></section>
- <section><div class="sh"><h2 data-i="vl"></h2><span class="mu" id="vlt"></span></div><div class="ch" id="c3"></div></section>
+ <section><div class="sh"><h2 data-i="lg"></h2><span id="lgl" style="font-size:.88rem;flex:1;white-space:nowrap"></span><div class="tabs per" id="per"></div><button class="fs" data-f="sec"></button></div><div class="ch" id="c1"></div></section>
+ <section><div class="sh"><h2 data-i="pr"></h2><span class="mu" id="prt"></span><button class="fs" data-f="sec"></button></div><div id="pnow"></div><div class="ch" id="c2"></div></section>
+ <section><div class="sh"><h2 data-i="vl"></h2><span class="mu" id="vlt"></span><button class="fs" data-f="vlt"></button></div><div class="ch" id="c3"></div></section>
 </div>
 <footer><button id="srcb"></button><div id="tk"><div></div></div></footer>
 <button id="tvx"></button><div id="tip"></div><div id="toast" role="status"></div><dialog id="dlg"></dialog>
 <script>/*GEO*/</script>
 <script>/*ASK*/</script>
 <script>/*VLTAVA*/</script>
+<script>/*PROFIL*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

@@ -85,19 +85,17 @@ async function otePrice(day) {
   return { t0: day / MIN, v: l.point.map(p => r(p.y, 2)) };
 }
 
-// ceny sousedů: energy-charts.info má přísné limity a občas neodpovídá → po jednom, s pauzami; ukládá se jen to, co má licenci CC BY
+// ceny sousedů: SMARD.de (Bundesnetzagentur, CC BY 4.0), řady podle dokumentace bundesAPI/smard-api; Slovensko tam není
+const SMARD = { 'DE-LU': 4169, AT: 4170, PL: 257, HU: 262 };
 async function neighbours(now) {
-  const out = { ...X.nprice }, a = midnight(now), iso = d => ymd(d + 12 * 3600e3); let ok = 0;
-  for (const z of ['DE-LU', 'AT', 'PL', 'SK', 'HU']) {
-    for (let k = 0; k < 3; k++) {
-      try { const j = await get(`https://api.energy-charts.info/price?bzn=${z}&start=${iso(a)}&end=${iso(a + DAY)}`, { timeout: 40000 }, 'json');
-        if (!/CC BY/.test(j.license_info || '')) { log('ceny', z, 'bez volné licence'); delete out[z]; break; }
-        const v = {}; j.unix_seconds.forEach((t, i) => { if (j.price[i] != null) v[t / 60] = r(j.price[i], 2); }); out[z] = { t: Object.keys(v).map(Number), v: Object.values(v) }; ok++; break; }
-      catch (e) { log('ceny', z, e.message); await sleep(25e3); }
-    }
-    await sleep(15e3);
-  }
-  for (const z in out) if (out[z].t.at(-1) * MIN < now) delete out[z]; if (!ok) throw new Error('ceny sousedů nedostupné'); X.nprice = out; return now;
+  const out = {}, a = midnight(now), U = 'https://www.smard.de/app/chart_data/';
+  const res = await Promise.allSettled(Object.entries(SMARD).map(async ([z, id]) => {
+    const ix = (await get(`${U}${id}/DE/index_quarterhour.json`, {}, 'json')).timestamps.filter(t => t < a + 2 * DAY).slice(-2), o = { t: [], v: [] };
+    for (const w of ix) for (const [t, v] of (await get(`${U}${id}/DE/${id}_DE_quarterhour_${w}.json`, {}, 'json')).series) if (t >= a && v != null) { o.t.push(t / MIN); o.v.push(r(v, 2)); }
+    if (o.t.length) out[z] = o;
+  }));
+  if (!Object.keys(out).length) throw new Error('ceny sousedů nedostupné: ' + (res.find(x => x.reason)?.reason?.message || 'prázdné řady'));
+  X.nprice = out; return now;
 }
 // předpověď slunečního svitu a větru: průměr šesti míst v Česku
 async function forecast(now) {
