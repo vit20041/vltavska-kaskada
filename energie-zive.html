@@ -67,6 +67,7 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}td,th{text-align:left
 .max{position:fixed!important;inset:0;z-index:15;width:auto!important;height:auto!important;max-height:none!important;background:var(--bg);border:0!important}#bot>section.max{padding:1.6rem 2rem;gap:.8rem}.max .sh h2{font-size:1.7rem}.max .ch text{font-size:1rem}.max .sh .fs{font-size:1.6rem}.hasmax footer,.hasmax #tk div{animation-play-state:paused}
 #right.max{display:grid;grid-template:auto auto minmax(0,1fr)/1fr 1fr;gap:1rem 3rem;padding:1.6rem 2rem}#right.max .sh{grid-column:1/3}#right.max #mix{grid-area:2/1}#right.max #mixc{grid-area:3/1;height:auto}#right.max #evt{grid-area:2/2;align-self:start}#right.max #ev{grid-area:2/2/4/3;margin-top:3rem;max-height:none}
 dialog.full{width:98vw;height:97vh;max-width:none;max-height:none}.full .dl{height:100%;padding:1.1rem 1.4rem;gap:.7rem}.full .big{flex:1!important;height:auto;min-height:12rem}.full .big text{font-size:1rem}.full .ql{flex:1;min-height:0}.full .ql ul{max-height:none}#pf{flex:1;min-height:0}.tv .fs,.tv .k h2 i{display:none}
+.dm{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.4rem;align-items:start;min-height:0;flex:1}.dmr{display:flex;flex-direction:column;gap:1rem;min-width:0;min-height:0;height:100%}.dmr .st{gap:.6rem 1.6rem}.dmr .big{height:15rem;flex:1 0 13rem!important}.dmr p{font-size:.88rem}.rez{width:100%;display:block;border-radius:.7rem;background:#0a0e14}.full .rez{max-height:78vh}.full .dm{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}.rez text{paint-order:stroke;stroke:#0a0e14;stroke-width:2.6px;stroke-linejoin:round}.rez .flowing{animation:rzf 1.4s linear infinite}.rez .shim{animation:rzs 6s linear infinite}@keyframes rzf{to{stroke-dashoffset:-40}}@keyframes rzs{to{stroke-dashoffset:-60}}dialog.wide:not(.full){width:min(112rem,96vw)}@media(max-width:1000px),(max-aspect-ratio:1/1){.dm{display:block}.dmr{margin-top:1rem}#rz{overflow-x:auto}.rez{min-width:40rem}}
 a{color:var(--im)}
 @media(max-width:1000px),(max-aspect-ratio:1/1){html{font-size:15px}body{display:block;height:auto;overflow:auto}header{flex-wrap:wrap;padding:.8rem 1rem;gap:.7rem}#sum{order:9;flex-basis:100%;white-space:normal}#clock{margin-left:auto}.hb{flex-wrap:wrap}
 #rps{width:6rem}#rpt{min-width:0}#rp{max-width:96%;font-size:.8rem}#kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));border:0}.k{min-height:7.5rem}#map{height:calc(62vw + 13rem);max-height:46rem;touch-action:pan-y}#lay{max-width:96%;overflow:auto;left:2%;transform:none}.bc{width:7.6rem;padding:.3rem .5rem}.bc b{font-size:.98rem}.bc .pl,.bc>span:first-child span:last-child{display:none}#leg{display:none}#right{border:0;border-top:1px solid var(--ln)}#ev{max-height:24rem}#bot{display:block}#bot>section{height:20rem;border:0;border-top:1px solid var(--ln)}footer{height:2.8rem}.ql{grid-template-columns:1fr}.ql ul{max-height:34vh}.an{order:-1}.big{height:17rem}}
@@ -748,6 +749,535 @@ ${tx(5.95, `${nf(qi, 1)} → ${nf(qo, 1)} m³/s`, 'w')}<text x="${f1(cx)}" y="${
   };
 })();
 </script>
+<script>/* Náhled elektrárny: řez dílem převzatý ze simulátoru (detail.js, core.js – vkládá grid/build.ps1), jen ke koukání, s živými daty. renderRez(el, id, N, ctx) */
+(function () {
+  const Dam = (function () {
+const G = 9.81, RHO = 1000;
+
+/* ---------- pomocné funkce ---------- */
+function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+// deterministický RNG (mulberry32)
+function rng(seed) { let a = seed >>> 0; const f = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.getState = () => a; f.setState = v => { a = v; }; return f; }
+// hluboká kopie proměnného stavu (pole, typovaná pole, prosté objekty); definice `def` zůstává sdílená
+function cloneState(v) { if (v === null || typeof v !== 'object') return v; if (ArrayBuffer.isView(v)) return v.slice(); if (Array.isArray(v)) return v.map(cloneState); const o = {}; for (const k of Object.keys(v)) o[k] = k === 'def' ? v[k] : cloneState(v[k]); return o; }
+function overlayState(target, src) { for (const k of Object.keys(target)) if (!(k in src)) delete target[k]; Object.assign(target, cloneState(src)); return target; }
+function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); while (v === 0) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+// monotónní kubická interpolace (Fritsch–Carlson)
+function pchip(xs, ys) {
+  const n = xs.length, d = new Array(n), m = new Array(n - 1);
+  for (let i = 0; i < n - 1; i++) m[i] = (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]);
+  d[0] = m[0]; d[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (m[i - 1] * m[i] <= 0) d[i] = 0;
+    else { const w1 = 2 * (xs[i + 1] - xs[i]) + (xs[i] - xs[i - 1]), w2 = (xs[i + 1] - xs[i]) + 2 * (xs[i] - xs[i - 1]); d[i] = (w1 + w2) / (w1 / m[i - 1] + w2 / m[i]); }
+  }
+  return function (x) {
+    if (x <= xs[0]) return ys[0] + d[0] * (x - xs[0]);
+    if (x >= xs[n - 1]) return ys[n - 1] + d[n - 1] * (x - xs[n - 1]);
+    let i = 0; while (x > xs[i + 1]) i++;
+    const h = xs[i + 1] - xs[i], t = (x - xs[i]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * d[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * d[i + 1];
+  };
+}
+// tabulka čáry zatopených objemů: h -> V a V -> h (krok 1 cm)
+function makeCurve(pts, hTop) {
+  const f = pchip(pts.map(p => p[0]), pts.map(p => p[1] * 1e6));
+  const h0 = pts[0][0], step = 0.01, n = Math.ceil((hTop - h0) / step) + 1;
+  const V = new Float64Array(n);
+  for (let i = 0; i < n; i++) V[i] = Math.max(0, f(h0 + i * step));
+  for (let i = 1; i < n; i++) if (V[i] < V[i - 1]) V[i] = V[i - 1] + 1;
+  const topArea = (V[n - 1] - V[n - 2]) / step; // plocha nad tabulkou
+  return {
+    h0, hTop: h0 + (n - 1) * step,
+    V(h) { if (h <= h0) return 0; const x = (h - h0) / step; const i = Math.floor(x); if (i >= n - 1) return V[n - 1] + (h - (h0 + (n - 1) * step)) * topArea; return V[i] + (V[i + 1] - V[i]) * (x - i); },
+    h(v) { if (v <= 0) return h0; if (v >= V[n - 1]) return h0 + (n - 1) * step + (v - V[n - 1]) / topArea;
+      let lo = 0, hi = n - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (V[mid] <= v) lo = mid; else hi = mid; }
+      return h0 + (lo + (v - V[lo]) / Math.max(1, V[hi] - V[lo])) * step; },
+    A(h) { const d = 0.05; return (this.V(h + d) - this.V(h - d)) / (2 * d); }
+  };
+}
+
+/* ===================================================================
+   DATA – vodní díla (zdroje viz panel „Parametry a zdroje“)
+   pts: body čáry objemů [h, V mil. m3]; poslední body z PVL (aktuální stav 17. 11. 2026),
+   kóty prostorů z portálu PVL, objemy prostorů z PVL / ČEZ / MŘ Lipno 2019.
+   =================================================================== */
+const DAMS_DEF = [
+  { id: 'lipno1', hIntake: 712.0, name: 'Lipno I', km: 329.5, role: 'storage', tw: { ref: 'lipno2', z0: 559.62, a: 0, b: 1 },
+    pts: [[705.6, 0], [716.1, 23.354], [721.29, 134.51], [724.9, 276.345], [725.6, 309.502]],
+    hStale: 716.10, hZas: 724.90, hRet: 725.60, hCrown: 728.62, hCrest: 723.27,
+    spillCw: 41.7, outK: 37.39, outZ0: 704.4, mzp: 1.5, mzpP: 0.24,
+    units: { n: 2, type: 'F', Pmax: 60, Qmax: 46, Qmin: 8, ramp: 0.5, eta: 0.92, Hnom: 160, tStart: 120 },
+    tgtSummer: 724.40, tgtWinter: 723.60, Treg: 20, Qn: 90, peak: [[6, 9], [17, 21]], h0: 721.29 },
+  { id: 'lipno2', hIntake: 556.8, name: 'Lipno II', km: 319.1, role: 'equal', tw: { z0: 549.6, a: 0.15, b: 0.6 },
+    pts: [[553.1, 0], [557.6, 0.222], [559.62, 0.61], [562.7, 1.664], [563.35, 1.96]],
+    hStale: 557.60, hZas: 562.70, hRet: 563.35, hCrown: 564.11, hCrest: 559.86,
+    spillCw: 42.4, outK: 21.16, outZ0: 552.61,
+    units: { n: 1, type: 'K', Pmax: 1.5, Qmax: 20, Qmin: 2, ramp: 0.05, eta: 0.88, Hnom: 10 },
+    hSet: 560.2, Qmin: 6, Qmax: 20, Qn: 90, tau: 3, h0: 559.62 },
+  { id: 'hnevkovice', hIntake: 361.5, name: 'Hněvkovice', km: 210.4, role: 'level', tw: { ref: 'korensko', z0: 349.0, a: 0.06, b: 0.65 },
+    pts: [[352.0, 0], [364.6, 8.94], [368.6, 17.11], [370.1, 21.09]],
+    hStale: 364.60, hZas: 370.10, hRet: 370.10, hCrown: 372.60, hCrest: 364.60,
+    spillCw: 93, outK: 25, outZ0: 353.0, outEst: true, withdraw: 1.0,
+    units: { n: 2, type: 'K', Pmax: 4.8, Qmax: 30, Qmin: 6, ramp: 0.1, eta: 0.9, Hnom: 18 },
+    hSet: 368.60, h0: 368.60 },
+  { id: 'korensko', hIntake: 346.0, name: 'Kořensko', km: 200.4, role: 'level', tw: { ref: 'orlik', z0: 345.6, a: 0.05, b: 0.65 },
+    pts: [[343.5, 0], [347.8, 1.07], [350.75, 2.13], [352.6, 2.80], [353.6, 3.25]],
+    hStale: 347.80, hZas: 352.60, hRet: 353.60, hCrown: 354.50, hCrest: 347.80,
+    spillCw: 143, outK: 30, outZ0: 344.0, outEst: true, drownable: true,
+    units: { n: 2, type: 'K', Pmax: 1.9, Qmax: 35, Qmin: 5, ramp: 0.05, eta: 0.88, Hnom: 6 },
+    hSet: 350.80, h0: 350.75 },
+  { id: 'orlik', hIntake: 318.0, name: 'Orlík', km: 144.65, role: 'storage', tw: { ref: 'kamyk', z0: 281.5, a: 0.04, b: 0.65 },
+    pts: [[284, 0], [329.6, 280.0], [334.74, 346.45], [349.9, 623.08], [351.2, 654.43], [353.6, 716.5]],
+    hStale: 329.60, hZas: 349.90, hRet: 353.60, hCrown: 354.60, hCrest: 345.60, hDrought: 334.60,
+    spillCw: 110, outK: 46.18, outZ0: 289.06,
+    units: { n: 4, type: 'K', Pmax: 91, Qmax: 150, Qmin: 40, ramp: 1.4, eta: 0.92, Hnom: 70.5, tStart: 60 }, // start 60 s + náběh ~65 s ≈ 128 s na plný výkon
+    tgtSummer: 349.70, tgtWinter: 348.50, Treg: 10, Qn: 1000, peak: [[6, 9], [17, 21]], h0: 334.74 },
+  { id: 'kamyk', hIntake: 276.5, name: 'Kamýk', km: 134.7, role: 'equal', tw: { ref: 'slapy', z0: 265.5, a: 0.05, b: 0.65 },
+    pts: [[266, 0], [282.1, 8.32], [283.23, 10.25], [284.6, 12.97]],
+    hStale: 282.10, hZas: 284.60, hRet: 284.60, hCrown: 287.10, hCrest: 279.10,
+    spillCw: 230, outK: 40, outZ0: 267.0, outEst: true,
+    units: { n: 4, type: 'K', Pmax: 10, Qmax: 90, Qmin: 20, ramp: 0.1, eta: 0.9, Hnom: 14 },
+    hSet: 283.40, Qmin: 0, tau: 4, h0: 283.23 },
+  { id: 'slapy', hIntake: 236.0, name: 'Slapy', km: 91.5, role: 'storage', tw: { ref: 'stechovice', z0: 213.5, a: 0.05, b: 0.65 },
+    pts: [[213, 0], [246.6, 68.8], [261.71, 177.16], [270.6, 269.3]],
+    hStale: 246.60, hZas: 270.60, hRet: 270.60, hCrown: 279.20, hCrest: 262.60,
+    spillCw: 133, outK: 59.2, outZ0: 225,
+    units: { n: 3, type: 'K', Pmax: 48, Qmax: 100, Qmin: 30, ramp: 0.35, eta: 0.92, Hnom: 56 },
+    tgtSummer: 270.00, tgtWinter: 268.50, Treg: 5, Qn: 1000, peak: [[6, 9], [17, 21]], h0: 261.71 },
+  { id: 'stechovice', hIntake: 209.5, name: 'Štěchovice', km: 84.4, role: 'equal', tw: { ref: 'vrane', z0: 197.5, a: 0.05, b: 0.65 },
+    pts: [[200, 0], [215.8, 6.24], [219.03, 10.04], [219.4, 10.45]],
+    hStale: 215.80, hZas: 219.40, hRet: 219.40, hCrown: 220.80, hCrest: 214.45,
+    spillCw: 218, outK: 40, outZ0: 201.0, outEst: true,
+    units: { n: 2, type: 'K', Pmax: 11.25, Qmax: 75, Qmin: 15, ramp: 0.15, eta: 0.9, Hnom: 20 },
+    hSet: 218.40, Qmin: 0, tau: 10, h0: 219.03 },
+  { id: 'vrane', hIntake: 195.0, name: 'Vrané', km: 71.3, role: 'final', tw: { z0: 190.2, a: 0.035, b: 0.75 },
+    pts: [[185, 0], [199.1, 8.58], [199.82, 10.19], [200.1, 11.10]],
+    hStale: 199.10, hZas: 200.10, hRet: 200.10, hCrown: 203.60, hCrest: 194.10,
+    spillCw: 204, outK: 40, outZ0: 186.5, outEst: true,
+    units: { n: 2, type: 'K', Pmax: 6.94, Qmax: 90, Qmin: 15, ramp: 0.1, eta: 0.9, Hnom: 10 },
+    hSet: 199.70, Qmin: 40, tau: 8, Qn: 720, h0: 199.82 }
+];
+
+class Dam {
+  constructor(def) {
+    this.d0 = def; this.d = Object.assign({}, def); this.id = def.id; this.name = def.name;
+    this.curve = makeCurve(def.pts, def.hCrown + 3);
+    this.mode = 'auto'; // auto | manual | plan
+    this.units = []; for (let i = 0; i < def.units.n; i++) this.units.push({ avail: true, P: 0, Q: 0, Pset: 0, man: 0 });
+    this.manGate = 0; this.manOut = 0; this.gate = 0; this.outl = 0;
+    this.plan = new Array(24).fill(0);
+    this.par = { tgtSummer: def.tgtSummer, tgtWinter: def.tgtWinter, hSet: def.hSet, Qn: def.Qn, Qmin: def.Qmin, Qmax: def.Qmax, Treg: def.Treg, tau: def.tau || 2, withdraw: def.withdraw || 0, peak: def.peak ? def.peak.map(p => p.slice()) : null, tgtOverride: null };
+    this.reset(def.h0);
+  }
+  reset(h) {
+    this.h = h; this.V = this.curve.V(h); this.Qin = 0; this.Qout = 0; this.Qturb = 0; this.Qspill = 0; this.Qoutl = 0; this.P = 0; this.Pbase = 0; this.twS = null;
+    this.ema24 = null; this.ema6 = null; this.ema1 = null; this.flood = false; this.drowned = false; this.phase = ''; this.trip = false;
+    for (const u of this.units) { u.P = 0; u.Q = 0; u.state = 'stop'; u.lock = 0; u.fault = null; u.dir = null; u.pump = false; }
+    this.E = 0; this.reqDP = 0; this.actDP = 0; this.head = 0; this.tw = 0; this.Pref = 0; this.Pplan = 0; this.econC = null; this.econHoldOn = false; this.econHoldT = 0; this.QbE = null;
+  }
+  target(doy) { if (this.par.tgtOverride != null) return this.par.tgtOverride; const m = Math.floor(doy / 30.42); return (m >= 3 && m <= 9) ? this.par.tgtSummer : this.par.tgtWinter; } // dub–říj léto
+  Vat(h) { return this.curve.V(h); }
+  // kapacity výpustí / přelivu při hladině h (plně otevřeno)
+  // zatopení dolní vodou: přeliv redukce dle Villemonta, výpusti tečou jen na rozdíl hladin
+  spillCap(h) { const x = h - this.d.hCrest; if (x <= 0) return 0; const tw = this.twS != null ? this.twS : -1e9; let f = 1;
+    if (tw > this.d.hCrest) { const s = Math.min(1, (tw - this.d.hCrest) / x); f = Math.pow(Math.max(0, 1 - Math.pow(s, 1.5)), 0.385); }
+    return this.d.spillCw * Math.pow(x, 1.5) * f; }
+  outCap(h) { const x = h - Math.max(this.d.outZ0, this.twS != null ? this.twS : -1e9); return (this.d.outK > 0 && x > 0) ? this.d.outK * Math.sqrt(x) : 0; }
+  overflow(h) { // nekontrolovaný přepad přes uzávěry / hráz
+    let q = 0; const x = h - (this.d.hRet + 0.30); if (x > 0) q += this.d.spillCw * 0.8 * Math.pow(x, 1.5);
+    const y = h - this.d.hCrown; if (y > 0) q += 150 * Math.pow(y, 1.5) * Math.max(1, this.d.spillCw / 60);
+    return q;
+  }
+}
+
+
+    return { Dam, DAMS_DEF };
+  })();
+  const C = { '--surface': '#121821', '--surface-2': '#18202b', '--surface-3': '#202a37', '--border': '#222c3a', '--border-2': '#2f3b4d', '--text': '#eef2f7', '--text-2': '#a9b4c2', '--muted': '#8492a6', '--accent': '#4b97ee',
+    '--earth-1': '#2a2822', '--earth-2': '#15140f', '--strata': 'rgba(255,255,255,.035)', '--bed': '#6b6352', '--water-1': '#58a7f7', '--water-2': '#123f78', '--water-line': '#9fd0ff', '--conc-1': '#d5dae1', '--conc-2': '#7d8796', '--light': '#ffd166',
+    '--s1': '#3987e5', '--s2': '#d95926', '--s3': '#199e70', '--s4': '#c98500', '--s5': '#d55181', '--s7': '#9085e9', '--good': '#2ec05a', '--serious': '#ec835a', '--critical': '#ef5155' };
+  let host = null, detId = null, NF = null;
+  const dref = {}, spin = {}, spd = {}, SYNC = 260, NS = 'http://www.w3.org/2000/svg', root = { dataset: { theme: 'dark' } };
+  const css = k => C[k] || '', clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x, lerp = (a, b, t) => a + (b - a) * t, fmt = (x, d = 0) => NF(x, d), fmtQ = q => fmt(q, q >= 100 ? 0 : 1), ROLE = {};
+  const $ = s => s === '#dsvg' ? host : {}, buildDside = () => { }, openUnit = () => { }, unitTxt = x => '≈ ' + fmt(x.P, x.P > 0 && x.P < 9.95 ? 1 : 0) + ' MW';
+  const sim = { D: {}, opump: { Q: 0, P: 0 }, hourOfDay: 12 };
+  for (const d of Dam.DAMS_DEF) { const x = sim.D[d.id] = new Dam.Dam(d); if (d.units.type !== 'F') x.units.forEach(u => u.nb = d.units.nb); }
+function rnd(seed){ let s=seed; return ()=>{ s=(s*16807)%2147483647; return s/2147483647; }; }
+function el(t,a,p){ const e=document.createElementNS(NS,t); for (const k in a) e.setAttribute(k,a[k]); if (p) p.appendChild(e); return e; }
+function skyStops(hod,dark){
+  // [hodina, horní, dolní]
+  const L=[[0,'#16233b','#2c3e5c'],[5,'#1d2c48','#3d4f6e'],[6.5,'#6f86b5','#f3c39b'],[8.5,'#9cc8f2','#dcebfa'],[16,'#a7cff5','#e4f0fb'],[18.5,'#7d8fc4','#f5b98e'],[20,'#2a3a5e','#4a5a7c'],[24,'#16233b','#2c3e5c']];
+  const D=[[0,'#060a12','#0b1220'],[5,'#08101c','#111b2c'],[6.5,'#1a2540','#3a3346'],[8.5,'#11233b','#162a42'],[16,'#11233b','#172b44'],[18.5,'#1d2240','#40303a'],[20,'#0a1222','#111b2c'],[24,'#060a12','#0b1220']];
+  const T=dark?D:L; let i=0; while (i<T.length-2 && hod>=T[i+1][0]) i++; const [h0,a0,b0]=T[i],[h1,a1,b1]=T[i+1]; const t=(hod-h0)/(h1-h0);
+  const mix=(c1,c2)=>{ const p=c=>[1,3,5].map(j=>parseInt(c.slice(j,j+2),16)); const x=p(c1),y=p(c2); return '#'+x.map((v,k)=>Math.round(lerp(v,y[k],t)).toString(16).padStart(2,'0')).join(''); };
+  return [mix(a0,a1),mix(b0,b1)];
+}
+function makeSpray(par,n,seed){ const r=rnd(seed||11), g=el('g',{},par), mist=el('ellipse',{fill:'#fff',opacity:0,filter:'url(#dGl)'},g);
+  const pts=[...Array(n)].map(()=>({ox:r(),oy:r(),rb:2+r()*5,ph:r()*6.3,f:0.7+r()*1.6,e:el('circle',{fill:'#fff',opacity:0},g)}));
+  return { upd(x,y,L,I,time,up){ // x,y = začátek skoku na hladině, L = délka, I = intenzita 0..1, up = výška tříště
+    mist.setAttribute('cx',x+L*0.35); mist.setAttribute('cy',y-(up||10)*I*0.8); mist.setAttribute('rx',Math.max(1,L*0.6)); mist.setAttribute('ry',4+(up||10)*I); mist.setAttribute('opacity',(0.32*I).toFixed(2));
+    for (const p of pts){ const s=Math.sin(time*p.f*4+p.ph), c=Math.cos(time*p.f*3+p.ph*1.7);
+      p.e.setAttribute('cx',(x+p.ox*L*(0.3+0.7*I)+3*c).toFixed(1)); p.e.setAttribute('cy',(y-p.oy*(up||10)*I*(0.6+0.4*Math.abs(s))+2).toFixed(1));
+      p.e.setAttribute('r',Math.max(0.5,p.rb*(0.45+0.75*I)*(0.75+0.25*s)).toFixed(1)); p.e.setAttribute('opacity',I<0.02?0:(0.35+0.5*I)*(0.55+0.45*c)); } }, g }; }
+function makeSheet(par){ const g=el('g',{},par);
+  const body=el('path',{fill:'url(#dW)',stroke:css('--water-line'),'stroke-width':1,'stroke-opacity':.7,opacity:0},g);
+  const aer=el('path',{fill:'#fff',opacity:0},g); // provzdušněná „bílá voda“ – na líci se paprsek nasává vzduch a opticky zvětšuje
+  const streaks=[0.25,0.55,0.82].map((f,i)=>({f,e:el('path',{fill:'none',stroke:'#fff','stroke-linecap':'round','stroke-width':1.4+i*0.4,'stroke-dasharray':`${10+i*6} ${9+i*5}`,class:'flowing',style:`animation-duration:${0.42+i*0.12}s`,opacity:0},g)}));
+  const spray=makeSpray(par,18,5);
+  return { g, sg:spray.g, upd(xs,xe,crestY,t0,yh,face,yTail,q,time){ // xs..xe = přelivné pole, t0 = přepadová výška [px]
+    // face = líc: {x0,y0,x1,y1} (přímka) nebo {pts:[[x,y],…]} (lomená přelivná plocha, např. skluz přes střechu strojovny; konec nad vodou = odskok paprsku)
+    const P=face.pts||[[face.x0,face.y0],[face.x1,face.y1]], last=P[P.length-1];
+    const I=clamp01(Math.log10(1+q)/3.3), on=q>0.5&&t0>0.3;
+    if (!on){ body.setAttribute('opacity',0); aer.setAttribute('opacity',0); streaks.forEach(s=>s.e.setAttribute('opacity',0)); spray.upd(last[0],Math.min(yTail,last[1]),0,0,time); return; }
+    t0=Math.max(2,t0); const t1=Math.max(1.6,t0*0.67);
+    // zatopený přepad (dolní voda nad přelivnou hranou): voda proudí polem vodorovně, žádný padající paprsek
+    if (yTail<crestY-2){ const top=Math.min(yh,yTail), xR=P[0][0]+40;
+      body.setAttribute('d',`M${xs-26},${top} L${xR},${top} L${xR},${crestY} L${xs-26},${crestY} Z`); body.setAttribute('opacity',0.55); aer.setAttribute('opacity',0);
+      streaks.forEach((s,i)=>{ const y=crestY-(crestY-top)*s.f; s.e.setAttribute('d',`M${xs-26},${y.toFixed(1)} L${xR+30},${(y+2).toFixed(1)}`); s.e.setAttribute('opacity',(0.3+0.4*I).toFixed(2)); });
+      spray.upd(xR-10,yTail-1,30+50*I,I*0.45,time,6); return; }
+    // vzorkování lomené čáry líce od přelivné hrany dolů, po průsečík s hladinou dolní vody
+    const xf0=Math.max(xe+3,P[0][0]); const seg=[]; let L=0;
+    for (let i=0;i<P.length-1;i++){ const a=P[i],b=P[i+1]; const l=Math.hypot(b[0]-a[0],b[1]-a[1]); seg.push([a,b,L,l]); L+=l; }
+    const at=s=>{ const d=s*L; for (const [a,b,l0,l] of seg) if (d<=l0+l+1e-6){ const f=l?(d-l0)/l:0; return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]; } return last; };
+    const S=[[xs-26,crestY,Math.min(yh,crestY-t0),0],[xs,crestY,crestY-t0*0.85,0],[xe,crestY,crestY-t1,0]];
+    const N=16; let xw=null, wet=false;
+    for (let i=0;i<=N;i++){ const s=i/N; let [x,y]=at(s); if (i===0) x=Math.max(x,xf0);
+      if (y>=yTail){ // líc se noří do dolní vody
+        const [xa,ya]=S[S.length-1]; const f=clamp01((yTail-ya)/Math.max(1e-6,y-ya)); x=xa+(x-xa)*f; y=yTail; wet=true; }
+      const t=t1*(1-0.55*Math.sqrt(s))+1.5; S.push([x,y,y-t,(2+8*I)*Math.pow(s,0.7)]); xw=x; if (wet) break; }
+    if (!wet){ // odskok: volný paprsek z konce přelivné plochy (např. přes střechu strojovny) do řeky
+      const [x0,y0]=S[S.length-1], Lj=30+110*I, up=6+16*I, dy=yTail-y0;
+      for (let k=1;k<=10;k++){ const u=k/10, x=x0+Lj*u, y=y0-up*4*u*(1-u)*0.6+dy*u*u, t=t1*0.5*(1+0.6*u)+1.5; S.push([x,y,y-t,(3+8*I)*(0.6+0.4*u)]); }
+      xw=x0+Lj; }
+    const end=[xw+6,yTail+1]; // napojení na hladinu dolní vody
+    const d='M'+S.map(p=>p[0].toFixed(1)+','+p[2].toFixed(1)).join(' L')+` L${end[0]},${end[1]-2} L${end[0]},${end[1]+3} `+S.slice().reverse().map(p=>'L'+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+' Z';
+    body.setAttribute('d',d); body.setAttribute('opacity',0.92);
+    aer.setAttribute('d','M'+S.map(p=>p[0].toFixed(1)+','+(p[2]-p[3]).toFixed(1)).join(' L')+' '+S.slice().reverse().map(p=>'L'+p[0].toFixed(1)+','+p[2].toFixed(1)).join(' ')+' Z'); aer.setAttribute('opacity',(0.35+0.4*I).toFixed(2));
+    for (const s of streaks){ s.e.setAttribute('d','M'+S.map(p=>p[0].toFixed(1)+','+(p[1]-(p[1]-p[2])*s.f).toFixed(1)).join(' L')+` L${end[0]},${end[1]}`); s.e.setAttribute('opacity',(0.35+0.55*I).toFixed(2)); }
+    const yJ=yTail-1, drowned=yTail<last[1]-25 && !face.pts; // zatopený skok – jen „vření“ na hladině
+    spray.upd(xw-6,yJ,26+70*I,drowned?I*0.6:I,time,drowned?8:10+26*I); } }; }
+function buildDetail(){
+  if (detId==='pve') return buildPveDetail(); if (String(detId).startsWith('obec:')) return buildPlaceDetail(detId.slice(5));
+  const d=sim.D[detId]; if (detId==='lipno1'){ $('#dName').textContent=d.name; $('#dRole').textContent=`${ROLE[d.d.role]} · ř. km ${fmt(d.d.km,1)} · podzemní elektrárna 2× Francis 60 MW`; return buildLipnoDetail(d); }
+  const svg=$('#dsvg'); svg.innerHTML=''; const W=1000, H=560;
+  $('#dName').textContent=d.name; $('#dRole').textContent=`${ROLE[d.d.role]} · ř. km ${fmt(d.d.km,1)}`;
+  const tw0=d.d.tw.z0, bedU=d.curve.h0, bedD=Math.min(tw0-4, bedU+ (d.d.hCrown-bedU)*0.05);
+  const zmin=Math.min(bedU,bedD)-2, zmax=d.d.hCrown+(d.d.hCrown-zmin)*0.16;
+  const Yz=z=>510-(z-zmin)/(zmax-zmin)*450; dref.Yz=Yz;
+  const defs=el('defs',{},svg);
+  const g1=el('linearGradient',{id:'dW',x1:0,y1:0,x2:0,y2:1},defs); el('stop',{offset:0,'stop-color':css('--water-1'),'stop-opacity':.9},g1); el('stop',{offset:1,'stop-color':css('--water-2')},g1);
+  const g2=el('linearGradient',{id:'dC',x1:0,y1:0,x2:1,y2:0},defs); el('stop',{offset:0,'stop-color':css('--conc-1')},g2); el('stop',{offset:1,'stop-color':css('--conc-2')},g2);
+  const g3=el('linearGradient',{id:'dS',x1:0,y1:0,x2:0,y2:1},defs); el('stop',{offset:0,'stop-color':skyStops(sim.hourOfDay,root.dataset.theme==='dark')[0]},g3); el('stop',{offset:1,'stop-color':skyStops(sim.hourOfDay,root.dataset.theme==='dark')[1]},g3);
+  const gl=el('filter',{id:'dGl',x:'-50%',y:'-50%',width:'200%',height:'200%'},defs); el('feGaussianBlur',{stdDeviation:4},gl);
+  const pat=el('pattern',{id:'dStr',width:16,height:16,patternUnits:'userSpaceOnUse',patternTransform:'rotate(-14)'},defs); el('line',{x1:0,y1:8,x2:16,y2:8,stroke:css('--strata'),'stroke-width':3},pat);
+  el('rect',{x:0,y:0,width:W,height:H,fill:'url(#dS)'},svg);
+  // geometrie hráze
+  const U=360, cw=34, yC=Yz(d.d.hCrown), yUB=Yz(bedU), yDB=Yz(bedD); const base=Math.min(300,Math.max(90,(yUB-yC)*0.78)); const T=U+cw+base;
+  dref.U=U; dref.T=T; dref.yUB=yUB; dref.yDB=yDB;
+  // horní voda
+  dref.wU=el('rect',{x:0,width:U,fill:'url(#dW)'},svg); dref.sU=el('line',{x1:0,x2:U,stroke:css('--water-line'),'stroke-width':2.2,'stroke-dasharray':'16 6',class:'shim'},svg);
+  // dolní voda
+  dref.wD=el('rect',{x:U+cw,width:W-U-cw,fill:'url(#dW)'},svg); dref.sD=el('line',{x1:U+cw,x2:W,stroke:css('--water-line'),'stroke-width':2,'stroke-dasharray':'16 6',class:'shim'},svg);
+  // terén
+  el('path',{d:`M0,${H} L0,${yUB} L${U},${yUB} L${T},${yDB} L${W},${yDB+6} L${W},${H} Z`,fill:css('--earth-1')},svg);
+  el('path',{d:`M0,${H} L0,${yUB} L${U},${yUB} L${T},${yDB} L${W},${yDB+6} L${W},${H} Z`,fill:'url(#dStr)'},svg);
+  // kóty prostorů
+  const zl=el('g',{'font-size':12,class:'m'},svg);
+  for (const [k,l,c] of [['hStale','stálé nadržení','--muted'],['hZas','max. zásobní','--good'],['hRet','max. retenční','--critical']]){
+    if (k==='hRet'&&Math.abs(d.d.hRet-d.d.hZas)<0.05) continue; const y=Yz(d.d[k]);
+    el('line',{x1:0,x2:U,y1:y,y2:y,stroke:css(c),'stroke-dasharray':'7 5','stroke-width':1.4},zl);
+    el('text',{x:8,y:y-5,fill:css(c),'font-weight':600,style:'paint-order:stroke',stroke:css('--surface'),'stroke-width':4},zl).textContent=`${l} ${fmt(d.d[k],2)}`; }
+  // těleso hráze
+  // Řez je veden PŘELIVNÝM POLEM: těleso jen po přelivnou hranu (přelivná plocha navazuje na vzdušní líc),
+  // nad ní je pilíř a most na koruně – ty leží za rovinou řezu, proto jsou kresleny světleji a čárkovaně.
+  const yCr=Yz(d.d.hCrest), gateTop=Yz(Math.max(d.d.hRet+0.3,d.d.hCrest+0.5));
+  const xF=U+cw+(T-U-cw)*clamp01((yCr-yC)/Math.max(1,yDB-yC)); // vzdušní líc ve výšce přelivné hrany
+  el('path',{d:`M${U},${yC} L${U+cw},${yC} L${xF},${yCr} L${U},${yCr} Z`,fill:css('--conc-2'),opacity:.32,stroke:css('--conc-2'),'stroke-dasharray':'4 3'},svg); // pilíř za řezem
+  el('text',{x:(U+cw+xF)/2+4,y:(yC+yCr)/2+4,'font-size':10,fill:css('--text-2'),opacity:.8},svg).textContent='pilíř (za řezem)';
+  el('path',{d:`M${U},${yUB} L${U},${yCr+5} Q${U},${yCr} ${U+6},${yCr} L${xF-8},${yCr} Q${xF},${yCr} ${xF+4},${yCr+5} L${T},${yDB} Z`,fill:'url(#dC)',stroke:css('--conc-2'),'stroke-width':1.2},svg);
+  el('rect',{x:U-6,y:yC-6,width:cw+12,height:6,fill:css('--conc-2'),stroke:css('--border-2')},svg); // most na koruně
+  el('text',{x:U+cw+10,y:yC+4,'font-size':11.5,fill:css('--text-2'),class:'m'},svg).textContent=`koruna ${fmt(d.d.hCrown,2)}`;
+  // přeliv: přelivná hrana + uzávěr + paprsek
+  dref.nappe=el('path',{d:`M${U+cw*0.6},${yCr} C ${U+cw+30},${yCr+10} ${U+cw+base*0.55},${(yCr+yDB)/2} ${T-6},${yDB-4}`,fill:'none',stroke:'#fff','stroke-linecap':'round','stroke-dasharray':'10 8',class:'flowing',opacity:0},svg);
+  dref.nappeB=el('path',{d:`M${U+cw*0.6},${yCr} C ${U+cw+30},${yCr+10} ${U+cw+base*0.55},${(yCr+yDB)/2} ${T-6},${yDB-4}`,fill:'none',stroke:css('--water-1'),'stroke-linecap':'round',opacity:0},svg);
+  dref.face={x0:xF,y0:yCr,x1:T,y1:yDB}; dref.sheet=makeSheet(svg);
+  dref.gate=el('rect',{x:U+3,width:cw-6,fill:css('--dam-2')||css('--conc-2'),stroke:css('--text'),'stroke-opacity':.4,rx:2},svg);
+  dref.gH=Math.max(10,yCr-gateTop); dref.yCr=yCr; dref.down=detId==='vrane';
+  if (dref.down){ // klapkový/poklopový uzávěr – při otevírání zajíždí dolů do přelivné plochy
+    el('rect',{x:U+2,y:yCr,width:cw-4,height:dref.gH+6,fill:css('--surface-3'),stroke:css('--border-2')},svg);
+    dref.nappe.setAttribute('d',''); dref.nappeB.setAttribute('d',''); }
+  el('text',{x:U-6,y:yCr+4,'font-size':11.5,'text-anchor':'end',fill:css('--text-2'),class:'m'},svg).textContent=`přeliv ${fmt(d.d.hCrest,2)} ▸`;
+  if (detId==='vrane') el('text',{x:U+cw/2,y:gateTop-12,'font-size':11,'text-anchor':'middle',fill:css('--text-2')},svg).textContent='klapka ↓';
+  // spodní výpusti
+  dref.outl=null; dref.outSpray=null; dref.spillTail=null;
+  if (d.d.outK>0){ const yo=Math.min(Yz(d.d.outZ0)-5,Yz(bedU)-6), xo=U+cw+(T-U-cw)*clamp01((yo-yC)/Math.max(1,yDB-yC)); /* výpust končí na vzdušním líci */ el('rect',{x:U-6,y:yo-5,width:xo-U+6,height:10,fill:css('--surface-3'),stroke:css('--border-2')},svg);
+    dref.valve=el('circle',{cx:U+(T-U)*0.45,cy:yo,r:8,fill:css('--surface'),stroke:css('--text-2'),'stroke-width':2},svg);
+    dref.outl=el('path',{d:`M${U-6},${yo} L${xo},${yo} Q ${xo+40},${yo+2} ${xo+70},${Math.max(yo+8,yDB-2)}`,fill:'none',stroke:css('--water-line'),'stroke-width':4,'stroke-dasharray':'8 7',class:'flowing',opacity:0},svg);
+    dref.outEnd=[xo+70,Math.max(yo+8,yDB-2)]; dref.outSpray=makeSpray(svg,10,9);
+    el('text',{x:U+(T-U)*0.45,y:yo+24,'font-size':11.5,'text-anchor':'middle',fill:css('--text-2')},svg).textContent='spodní výpusti'; }
+  // přivaděč a strojovna
+  const n=d.units.length, zi=Math.max(d.d.hIntake-2,bedU+2), yi=Yz(zi), uy=yDB-24, ux0=T+30, gap=Math.min(78,(W-ux0-40)/Math.max(1,n));
+  dref.pen=el('path',{d:`M${U},${yi} L${U+cw+8},${yi+6} L${ux0-12},${uy}`,fill:'none',stroke:css('--surface-3'),'stroke-width':16,'stroke-linejoin':'round'},svg);
+  dref.penF=el('path',{d:`M${U},${yi} L${U+cw+8},${yi+6} L${ux0-12},${uy}`,fill:'none',stroke:css('--water-line'),'stroke-width':4,'stroke-dasharray':'8 9',class:'flowing',opacity:0},svg);
+  el('text',{x:U-6,y:yi+4,'font-size':11.5,'text-anchor':'end',fill:css('--text-2')},svg).textContent='vtok ▸';
+  { const yI=Yz(d.d.hIntake); el('line',{x1:U-120,x2:U,y1:yI,y2:yI,stroke:css('--serious'),'stroke-dasharray':'3 4','stroke-width':1.2},svg); el('text',{x:U-122,y:yI+4,'font-size':10.5,'text-anchor':'end',fill:css('--serious'),class:'m',style:'paint-order:stroke',stroke:css('--surface'),'stroke-width':3},svg).textContent=`min. pro turbíny ${fmt(d.d.hIntake,1)}`; }
+  // budova
+  const bx=ux0-26, bw=gap*n+24, by=uy-118; el('rect',{x:bx,y:by,width:bw,height:132,rx:6,fill:css('--conc-2'),opacity:.55,stroke:css('--border-2')},svg);
+  el('path',{d:`M${bx-6},${by} L${bx+bw/2},${by-22} L${bx+bw+6},${by} Z`,fill:css('--conc-2'),opacity:.8},svg);
+  el('text',{x:bx+bw/2,y:by-28,'font-size':12,'text-anchor':'middle','font-weight':700,fill:css('--text')},svg).textContent='strojovna';
+  if (detId==='slapy'){ // přelévaná elektrárna: strojovna leží přímo pod přelivy, přelivná plocha pokračuje po její střeše a končí odskokem
+    const yR=by-4, xr=xF+(T-xF)*clamp01((yR-yCr)/Math.max(1,yDB-yCr)), xe2=bx+bw+10;
+    el('path',{d:`M${xr},${yR} L${xe2-8},${yR+12} Q${xe2},${yR+14} ${xe2+4},${yR+4} L${xe2+4},${yR+26} L${bx},${yR+26} L${bx},${yDB} L${T},${yDB} Z`,fill:'url(#dC)',stroke:css('--conc-2'),'stroke-width':1.2,opacity:.9},svg);
+    dref.face={pts:[[xF,yCr],[xr,yR],[xe2-8,yR+12],[xe2+4,yR+4]]}; }
+  dref.inset=drawTurbineInset(svg,W-310,Math.max(4,Math.min(34,by-62-284)),d.units.some(x=>x.rev)&&false?'RF':(d.d.units.type||'K'),d.units[0]);
+  const sc=Math.min(1,gap/80); dref.units=d.units.map((x,i)=>drawTurbine(svg,x,ux0+gap*i+gap/2-14,uy-14*sc,x.rev?'RF':(d.d.units.type||'K'),sc,i));
+  dref.units.forEach((u,i)=>{ u.g.style.cursor='pointer'; u.g.onclick=()=>openUnit(d.id,i); el('title',{},u.g).textContent='Klikni pro detail soustrojí'; });
+  // popisky hladin
+  dref.tU=el('text',{x:U-10,'font-size':14,'text-anchor':'end','font-weight':700,fill:css('--text'),class:'m'},svg);
+  dref.tD=el('text',{x:W-12,'font-size':13,'text-anchor':'end','font-weight':700,fill:css('--text'),class:'m',style:'paint-order:stroke',stroke:css('--surface'),'stroke-width':4},svg);
+  dref.tSp=el('text',{x:U+cw+base*0.55+10,y:(yCr+yDB)/2,'font-size':12.5,'font-weight':700,fill:css('--text'),class:'m'},svg);
+  dref.tOut=el('text',{x:T+92,y:yDB-10,'font-size':12.5,'font-weight':700,fill:css('--water-line'),class:'m'},svg);
+  dref.pumpTxt=el('text',{x:bx+bw/2,y:by+16,'font-size':12,'text-anchor':'middle','font-weight':700,fill:css('--s7')},svg);
+  // šipka toku
+  el('text',{x:W-322,y:24,'font-size':12,'text-anchor':'end',fill:css('--text-2')},svg).textContent='směr toku →';
+  if (dref.sheet){ svg.appendChild(dref.sheet.g); svg.appendChild(dref.sheet.sg); } if (dref.outSpray) svg.appendChild(dref.outSpray.g); // přepad a tříšť navrch (před strojovnou v řezu)
+  buildDside(d); animDetail(0);
+}
+
+const dd={};
+function animDetail(dt){
+  if (detId==='pve') return animPve(dt); if (String(detId).startsWith('obec:')) return animPlace(dt);
+  if (!detId||!dref.Yz) return; const d=sim.D[detId], Yz=dref.Yz; const k=1-Math.exp(-dt*7);
+  const o=dd[detId]||(dd[detId]={h:d.h,tw:d.tw||d.d.tw.z0,sp:0,ou:0}); o.h+=(d.h-o.h)*(dt?k:1); o.tw+=((d.tw||d.d.tw.z0)-o.tw)*(dt?k:1);
+  o.sp+=((d.Qspill)-o.sp)*(dt?k:1); o.ou+=((d.Qoutl)-o.ou)*(dt?k:1);
+  const yh=Yz(o.h), yt=Yz(o.tw);
+  dref.wU.setAttribute('y',yh); dref.wU.setAttribute('height',Math.max(0,dref.yUB-yh+4)); dref.sU.setAttribute('y1',yh); dref.sU.setAttribute('y2',yh);
+  dref.wD.setAttribute('y',yt); dref.wD.setAttribute('height',Math.max(0,560-yt)); dref.sD.setAttribute('y1',yt); dref.sD.setAttribute('y2',yt);
+  dref.tU.setAttribute('y',yh-8); dref.tD.setAttribute('y',Math.min(548,yt+60));
+  // uzávěr přelivu: otevření = podíl kapacity
+  const cap=d.spillCap(d.h), g=d.mode==='manual'?d.manGate/100:clamp01(o.sp/Math.max(1,cap)); const lift=g*dref.gH*0.9;
+  // přepadový paprsek: přelivné pole [xs, xe], hrana crestY, přepadová výška t0 (px) podle typu uzávěru
+  let xs=dref.U+3, xe=dref.U+31, crestY=dref.yCr, t0=0;
+  if (dref.flap){ const ang=g*72, top=dref.yCr-dref.gH*Math.cos(ang*Math.PI/180); dref.gate.setAttribute('y',dref.yCr-dref.gH); dref.gate.setAttribute('height',dref.gH); dref.gate.setAttribute('transform',`rotate(${ang.toFixed(1)} ${dref.flap.x} ${dref.yCr})`);
+    xs=dref.U+2; xe=dref.flap.x+dref.gH*Math.sin(ang*Math.PI/180); crestY=top; t0=top-yh; } // sklopná klapka: voda přepadá přes její hranu
+  else if (dref.down){ const top=dref.yCr-dref.gH+lift; dref.gate.setAttribute('y',top); dref.gate.setAttribute('height',dref.gH); crestY=top; t0=top-yh; } // spouštěný uzávěr: přepad přes horní hranu
+  else { const lv=Math.min(lift,Math.max(0,dref.yCr-Math.min(yh,yt)+10)); /* uzávěr vyjede jen nad hladinu */ dref.gate.setAttribute('y',dref.yCr-dref.gH-lv); dref.gate.setAttribute('height',dref.gH); t0=Math.min(dref.yCr-yh,lift); } // zdvižný: výtok pod uzávěrem, výška = otevření
+  if (dref.face && !dref.flap && !dref.down) xe=(dref.face.pts?dref.face.pts[0][0]:dref.face.x0)-3; // zdvižný uzávěr: voda dál po přelivné ploše až k líci
+  dref.nappe.setAttribute('opacity',0); dref.nappeB.setAttribute('opacity',0);
+  const tnow=performance.now()/1000;
+  if (dref.sheet) dref.sheet.upd(xs,xe,crestY,t0,yh,dref.face,dref.spillTail!=null?dref.spillTail:yt,o.sp,tnow);
+  if (dref.outSpray){ const I=o.ou>0.5?clamp01(Math.log10(1+o.ou)/3):0; dref.outSpray.upd(dref.outEnd[0]-12,Math.min(yt,dref.outEnd[1])-1,18+34*I,I,tnow,6+16*I); }
+  if (dref.outl){ dref.outl.setAttribute('opacity',o.ou>0.5?1:0); dref.outl.setAttribute('stroke-width',o.ou>0.5?(2+Math.log10(1+o.ou)*2).toFixed(1):0); dref.valve.setAttribute('fill',o.ou>0.5?css('--water-1'):css('--surface')); }
+  dref.penF.setAttribute('opacity',d.Qturb>0.5||(detId==='orlik'&&sim.opump.Q>1)?1:0); { const qt=Math.max(d.Qturb,detId==='orlik'?sim.opump.Q:0)/Math.max(1,d.d.units.Qmax*d.units.length); dref.penF.setAttribute('stroke-width',(1.5+7*clamp01(qt)).toFixed(1)); if (dref.tail) dref.tail.setAttribute('stroke-width',(1.5+7*clamp01(qt)).toFixed(1)); } if (dref.tail) dref.tail.setAttribute('opacity',d.Qturb>0.5?1:0);
+  dref.penF.setAttribute('style',detId==='orlik'&&sim.opump.Q>1?'animation-direction:reverse;stroke:'+css('--s7'):'');
+  dref.units.forEach((u,i)=>{ const x=d.units[i]; if (!x) return; const pm=x.Pmax||d.d.units.Pmax; const f=x.P/pm;
+    // synchronní stroj: na síti stálé otáčky (50 Hz); jen při najíždění / doběhu se otáčky mění
+    const tgt=x.pump?-SYNC:(x.P>0.05?SYNC:0); spd[i]=spd[i]==null?tgt:spd[i]+(tgt-spd[i])*Math.min(1,dt*(tgt?1.6:0.7)); spin[i]=(spin[i]+spd[i]*dt)%360; const pf=x.pump?1:clamp01(f); const qf=x.pump?1:Math.min(1,Math.max(0,x.Q/(d.d.units.Qmax||1))); u.upd(spin[i],qf,x.Q>0.5||!!x.pump,pf,x.pump);
+    if (dref.inset && i===(d.units.findIndex(z=>z.Q>0.5||z.pump)+1||1)-1) dref.inset.upd(spin[i],qf,x.Q>0.5||!!x.pump,pf,x.pump);
+    u.glow.setAttribute('opacity',x.P>0.05?Math.min(.9,.3+f*.6):x.pump?.5:0); u.glow.setAttribute('fill',x.pump?css('--s7'):css('--light'));
+    u.gen.setAttribute('stroke',x.pump?css('--s7'):x.P>0.05?css('--light'):css('--border-2'));
+    u.out.setAttribute('opacity',x.Q>0.5?1:0); });
+  if (!dt || (performance.now()%300)<40 || true){
+    dref.tU.textContent=`${fmt(d.h,2)} m n.m.`; dref.tD.textContent=`dolní voda ${fmt(d.tw||d.d.tw.z0,2)}`;
+    dref.tSp.textContent=o.sp>0.5?`přeliv ${fmtQ(d.Qspill)} m³/s`:''; dref.tOut.textContent=o.ou>0.5?`výpusti ${fmtQ(d.Qoutl)} m³/s`:'';
+    dref.units.forEach((u,i)=>{ const x=d.units[i]; if (!x) return; u.lab.textContent=d.trip&&x.avail&&!x.fault?'pod vtokem':unitTxt(x); u.lab2.textContent=x.pump?'':x.Q>0.5?fmt(x.Q,0)+' m³/s':''; });
+    dref.pumpTxt.textContent=detId==='orlik'&&sim.opump.P>1?`⟲ čerpání z Kamýku ${fmt(sim.opump.P,0)} MW · ${fmt(sim.opump.Q,0)} m³/s`:'';
+  }
+}
+
+function buildLipnoDetail(d){
+  const svg=$('#dsvg'); svg.innerHTML=''; const W=1000, H=560, zmin=540, zmax=742;
+  const Yz=z=> z>=700 ? 40+(732-z)/32*200 : 240+(700-z)/150*280; dref.Yz=Yz; // horní část zvětšena, podzemí zkráceno
+  const defs=el('defs',{},svg); const sky=skyStops(sim.hourOfDay,root.dataset.theme==='dark');
+  const lg=(id,a,b,op,h)=>{ const g=el('linearGradient',{id,x1:0,y1:0,x2:h?1:0,y2:h?0:1},defs); el('stop',{offset:0,'stop-color':a,'stop-opacity':op??1},g); el('stop',{offset:1,'stop-color':b},g); };
+  lg('dW',css('--water-1'),css('--water-2'),.9); lg('dS',sky[0],sky[1]); lg('dE',css('--earth-1'),css('--earth-2')); lg('dC',css('--conc-1'),css('--conc-2'),1,true);
+  const gl=el('filter',{id:'dGl',x:'-50%',y:'-50%',width:'200%',height:'200%'},defs); el('feGaussianBlur',{stdDeviation:4},gl);
+  const pat=el('pattern',{id:'dStr',width:16,height:16,patternUnits:'userSpaceOnUse',patternTransform:'rotate(-14)'},defs); el('line',{x1:0,y1:8,x2:16,y2:8,stroke:css('--strata'),'stroke-width':3},pat);
+  const rock=el('pattern',{id:'dRock',width:40,height:30,patternUnits:'userSpaceOnUse'},defs); el('path',{d:'M0 15 L12 9 L22 18 L40 11 M5 30 L15 24 L30 28',stroke:css('--strata'),'stroke-width':2,fill:'none'},rock);
+  el('rect',{x:0,y:0,width:W,height:H,fill:'url(#dS)'},svg);
+  const yBed=Yz(705.6), yCrown=Yz(728.62), yVal=Yz(702.5);
+  // nádrž
+  dref.wU=el('rect',{x:0,width:322,fill:'url(#dW)'},svg); dref.sU=el('line',{x1:0,x2:322,stroke:css('--water-line'),'stroke-width':2.2,'stroke-dasharray':'16 6',class:'shim'},svg);
+  // horninový masiv (žula/ruly Šumavy) – podzemí
+  const ground=`M0,${H} L0,${yBed} L300,${yBed} L470,${yVal} L600,${yVal+4} L680,${Yz(660)} L780,${Yz(590)} L880,${Yz(560)} L1000,${Yz(560)} L1000,${H} Z`;
+  el('path',{d:ground,fill:'url(#dE)'},svg); el('path',{d:ground,fill:'url(#dRock)'},svg);
+  // Lipno II (dolní nádrž) vpravo
+  dref.wD=el('rect',{x:880,width:120,fill:'url(#dW)'},svg); dref.sD=el('line',{x1:880,x2:1000,stroke:css('--water-line'),'stroke-width':2,'stroke-dasharray':'16 6',class:'shim'},svg);
+  el('path',{d:`M992,${Yz(564.11)} L998,${Yz(564.11)} L1000,${Yz(552)} L986,${Yz(552)} Z`,fill:'url(#dC)'},svg);
+  el('text',{x:990,y:Yz(570),'font-size':11.5,'text-anchor':'end','font-weight':700,fill:css('--text')},svg).textContent='Lipno II';
+  // sypaná hráz s těsnicím jádrem
+  const xa=300, xb=352, xc=392, xd=470; // návodní pata, koruna, koruna, vzdušní pata
+  el('path',{d:`M${xa},${yBed} L${xb},${yCrown} L${xc},${yCrown} L${xd},${yVal} Z`,fill:css('--bed'),stroke:css('--border-2')},svg);
+  el('path',{d:`M${xb+8},${yCrown} L${xc-8},${yCrown} L${xc+2},${yVal} L${xb-2},${yVal} Z`,fill:css('--earth-2'),opacity:.85},svg);
+  el('path',{d:`M${xa},${yBed} L${xb},${yCrown}`,stroke:css('--conc-2'),'stroke-width':4},svg);
+  el('text',{x:(xb+xc)/2+30,y:yCrown-10,'font-size':11.5,'text-anchor':'start',fill:css('--text-2')},svg).textContent='sypaná hráz s jádrem · koruna 728,62';
+  el('text',{x:(xb+xc)/2,y:(yCrown+yVal)/2+4,'font-size':9.5,'text-anchor':'middle',fill:css('--text-2')},svg).textContent='jádro';
+  // bezpečnostní přeliv s klapkami (vykreslen jako vložený objekt na hrázi)
+  const xs=xb-2, cw=30, yCr=Yz(723.27), gTop=Yz(725.62);
+  el('rect',{x:xs,y:gTop-4,width:cw,height:yCr-gTop+8,fill:css('--surface-3'),opacity:.6},svg);
+  dref.gate=el('rect',{x:xs+3,width:cw-6,fill:css('--conc-2'),stroke:css('--text'),'stroke-opacity':.4,rx:2},svg);
+  el('rect',{x:xs+2,y:yCr,width:cw-4,height:(yCr-gTop)+6,fill:css('--surface-3'),stroke:css('--border-2')},svg);
+  dref.gH=yCr-gTop; dref.yCr=yCr; dref.down=true; dref.flap={x:xs+cw-4}; dref.U=xs; dref.T=xd+30; dref.yDB=yVal+2;
+  dref.gate.setAttribute('x',xs+cw-7); dref.gate.setAttribute('width',6);
+  dref.nappe=el('path',{d:'',fill:'none',stroke:'#fff','stroke-linecap':'round','stroke-dasharray':'10 8',class:'flowing',opacity:0},svg);
+  dref.nappeB=el('path',{d:'',fill:'none',stroke:css('--water-1'),'stroke-linecap':'round',opacity:0},svg);
+  dref.face={x0:xc,y0:yCrown,x1:xd,y1:yVal}; dref.sheet=makeSheet(svg); dref.spillTail=yVal+1; // přeliv Lipna ústí do starého koryta, ne do Lipna II
+  el('text',{x:xs+cw/2,y:gTop-12,'font-size':10.5,'text-anchor':'middle',fill:css('--text-2'),style:'paint-order:stroke',stroke:css('--surface'),'stroke-width':3},svg).textContent='přeliv 2×10 m · sklopné klapky ↷';
+  // spodní výpusti 2× Ø 2,5 m
+  const yo=Yz(706.2); el('rect',{x:xa+6,y:yo-3,width:xd-xa+20,height:6,fill:css('--surface-3'),stroke:css('--border-2')},svg);
+  dref.valve=el('circle',{cx:xd-12,cy:yo,r:5,fill:css('--surface'),stroke:css('--text-2'),'stroke-width':1.5},svg);
+  dref.outl=el('path',{d:`M${xa+6},${yo} L${xd+26},${yo} q 30,2 50,${yVal-yo+3}`,fill:'none',stroke:css('--water-line'),'stroke-width':3,'stroke-dasharray':'7 6',class:'flowing',opacity:0},svg);
+  dref.outEnd=[xd+76,yVal+3]; dref.outSpray=makeSpray(svg,10,9);
+  el('text',{x:xd+80,y:yo-6,'font-size':10.5,fill:css('--text-2')},svg).textContent='spodní výpusti 2× Ø 2,5 m';
+  // staré koryto + MVE (MZP 1,5 m³/s)
+  el('path',{d:`M${xd},${yVal} L600,${yVal+4}`,stroke:css('--water-1'),'stroke-width':3,fill:'none','stroke-dasharray':'5 7',class:'flowing'},svg);
+  el('rect',{x:xd+4,y:yVal-12,width:16,height:11,rx:2,fill:css('--conc-2')},svg);
+  el('text',{x:xd+26,y:yVal+20,'font-size':10.5,fill:css('--text-2'),style:'paint-order:stroke',stroke:css('--earth-1'),'stroke-width':3},svg).textContent='MVE 0,3 MW · 1,5 m³/s do starého koryta';
+  // vtokový objekt (věž) a svislé tlakové šachty
+  const xt=210, yIn=Yz(709.82); el('rect',{x:xt-16,y:Yz(729),width:32,height:yBed-Yz(729),fill:'url(#dC)',stroke:css('--conc-2')},svg);
+  el('rect',{x:xt-20,y:Yz(729)-6,width:40,height:8,rx:2,fill:css('--conc-2')},svg);
+  el('text',{x:xt,y:Yz(729)-12,'font-size':11,'text-anchor':'middle','font-weight':700,fill:css('--text')},svg).textContent='vtokový objekt';
+  const yCav=Yz(556), shaftX=[xt-7,xt+7];
+  for (const x of shaftX){ el('line',{x1:x,x2:x,y1:yIn,y2:yCav-30,stroke:css('--surface-3'),'stroke-width':9},svg); }
+  dref.penF=el('path',{d:shaftX.map(x=>`M${x},${yIn} L${x},${yCav-30}`).join(' '),fill:'none',stroke:css('--water-line'),'stroke-width':3,'stroke-dasharray':'8 9',class:'flowing',opacity:0},svg);
+  el('text',{x:xt+16,y:(yIn+yCav)/2,'font-size':11,fill:css('--text-2')},svg).textContent='2 tlakové šachty Ø 4,5 m · 160 m';
+  // spád
+  el('line',{x1:110,x2:110,y1:Yz(725),y2:Yz(562.7),stroke:css('--text-2'),'stroke-width':1,'marker-start':'url(#mA)','marker-end':'url(#mA)'},svg);
+  const mA=el('marker',{id:'mA',markerWidth:8,markerHeight:8,refX:4,refY:4,orient:'auto-start-reverse'},defs); el('path',{d:'M0,0 L8,4 L0,8 z',fill:css('--text-2')},mA);
+  el('text',{x:116,y:Yz(645),'font-size':12,'font-weight':700,fill:css('--text'),class:'m'},svg).textContent='spád až 161,65 m';
+  el('path',{d:`M0,${Yz(700)} L1000,${Yz(700)}`,stroke:css('--text'),'stroke-opacity':.12,'stroke-dasharray':'2 6'},svg); el('text',{x:690,y:Yz(700)-4,'font-size':10,'text-anchor':'end',fill:css('--muted')},svg).textContent='pod 700 m n.m. výškově zkráceno';
+  // podzemní strojovna (kaverna)
+  const cx0=250, cw2=230, cTop=yCav-86, cBot=yCav+46;
+  el('path',{d:shaftX.map(x=>`M${x},${yCav-30} L${x},${yCav-16}`).join(' ')+` M${shaftX[0]-4},${yCav-16} L${cx0+64-24},${yCav-16}`,stroke:css('--surface-3'),'stroke-width':9,fill:'none'},svg);
+  el('path',{d:`M${cx0},${cBot} L${cx0},${cTop+14} Q ${cx0+cw2/2},${cTop-14} ${cx0+cw2},${cTop+14} L${cx0+cw2},${cBot} Z`,fill:css('--surface-2'),stroke:css('--border-2'),'stroke-width':1.5},svg);
+  el('text',{x:cx0+cw2/2,y:cTop+16,'font-size':12,'text-anchor':'middle','font-weight':700,fill:css('--text')},svg).textContent='podzemní strojovna (kaverna)';
+  // přístupová štola
+  el('path',{d:`M${xd+70},${yVal+4} L${cx0+cw2},${cTop+20}`,stroke:css('--surface-3'),'stroke-width':6,'stroke-dasharray':'2 4',fill:'none'},svg);
+  el('text',{x:(xd+70+cx0+cw2)/2+20,y:(yVal+cTop)/2+4,'font-size':10.5,fill:css('--text-2'),transform:`rotate(${Math.atan2(cTop+20-yVal,cx0+cw2-xd-70)*57.3} ${(xd+70+cx0+cw2)/2+20} ${(yVal+cTop)/2+4})`},svg).textContent='přístupová štola';
+  // soustrojí (Francis, svislá osa)
+  dref.units=d.units.map((x,i)=>drawTurbine(svg,x,cx0+64+i*100,yCav-8,'F',0.72,i));
+  dref.units.forEach((u,i)=>{ u.g.style.cursor='pointer'; u.g.onclick=()=>openUnit(d.id,i); el('title',{},u.g).textContent='Klikni pro detail soustrojí'; });
+  dref.inset=drawTurbineInset(svg,696,40,'F',d.units[0]);
+  // odpadní tunel 3,6 km (zkráceno)
+  const yT=Yz(557.5); el('path',{d:`M${cx0+cw2},${yT} L600,${yT} M640,${yT} L${880},${Yz(559.6)}`,stroke:css('--surface-3'),'stroke-width':14,fill:'none'},svg);
+  dref.tail=el('path',{d:`M${cx0+cw2},${yT} L600,${yT} M640,${yT} L${880},${Yz(559.6)}`,stroke:css('--water-line'),'stroke-width':4,fill:'none','stroke-dasharray':'8 9',class:'flowing',opacity:0},svg);
+  el('path',{d:`M600,${yT-14} l10,28 M630,${yT-14} l10,28`,stroke:css('--text-2'),'stroke-width':1.5},svg);
+  el('text',{x:620,y:yT-20,'font-size':11,'text-anchor':'middle',fill:css('--text-2')},svg).textContent='odpadní tunel 3,6 km · 8,4 × 7,5 m';
+  // popisky
+  dref.tU=el('text',{x:310,'font-size':14,'text-anchor':'end','font-weight':700,fill:css('--text'),class:'m'},svg);
+  dref.tD=el('text',{x:996,'font-size':12,'text-anchor':'end','font-weight':700,fill:css('--text'),class:'m',style:'paint-order:stroke',stroke:css('--surface'),'stroke-width':4},svg);
+  dref.tSp=el('text',{x:xd+40,y:yCr+6,'font-size':12,'font-weight':700,fill:css('--text'),class:'m'},svg);
+  dref.tOut=el('text',{x:xd+80,y:yVal-30,'font-size':12,'font-weight':700,fill:css('--water-line'),class:'m'},svg);
+  dref.pumpTxt=el('text',{x:0,y:0},svg);
+  for (const [k,l,c] of [['hStale','min. provozní 716,10','--muted'],['hZas','max. zásobní 724,90','--good'],['hRet','max. retenční 725,60','--critical']]){ const y=Yz(d.d[k]); el('line',{x1:0,x2:300,y1:y,y2:y,stroke:css(c),'stroke-dasharray':'7 5','stroke-width':1.3},svg); el('text',{x:6,y:k==='hZas'?y+13:y-4,'font-size':11,fill:css(c),'font-weight':600,style:'paint-order:stroke',stroke:css('--surface'),'stroke-width':3},svg).textContent=l; }
+  dref.yUB=yBed;
+  el('text',{x:W-14,y:22,'font-size':12,'text-anchor':'end',fill:css('--text-2')},svg).textContent='směr toku →';
+  if (dref.sheet){ svg.appendChild(dref.sheet.g); svg.appendChild(dref.sheet.sg); } if (dref.outSpray) svg.appendChild(dref.outSpray.g); // přepad a tříšť navrch (před strojovnou v řezu)
+  buildDside(d); animDetail(0);
+}
+
+
+
+function drawTurbine(par,x,cx,cy,kind,s,i,bare){ const g=el('g',{transform:`translate(${cx},${cy}) scale(${s})`},par);
+  const W=css('--water-line'), T2=css('--text-2'), STR=css('--border-2');
+  const glow=el('circle',{cx:0,cy:-60,r:22,fill:css('--light'),opacity:0,filter:'url(#dGl)'},g);
+  // generátor: stator + rotor + budič
+  const gen=el('rect',{x:-27,y:-74,width:54,height:26,rx:4,fill:css('--surface-2'),stroke:STR},g);
+  el('rect',{x:-19,y:-70,width:38,height:18,rx:2,fill:'none',stroke:T2,'stroke-opacity':.5,'stroke-dasharray':'2 2'},g);
+  el('rect',{x:-8,y:-82,width:16,height:8,rx:2,fill:css('--surface-2'),stroke:STR},g);
+  el('text',{x:0,y:-57,'font-size':8,'text-anchor':'middle',fill:T2},g).textContent='G';
+  el('rect',{x:-2,y:-48,width:4,height:kind==='K'?34:36,fill:T2},g); // hřídel
+  const wet=[]; let blades=[], nb, R;
+  if (kind==='K'){
+    // betonová polospirála (lichoběžník vlevo velký, vpravo menší)
+    wet.push(el('path',{d:'M-46,-30 L-22,-24 L-22,4 L-46,10 Z',fill:css('--surface-3'),stroke:STR},g));
+    wet.push(el('path',{d:'M22,-22 L34,-24 L34,4 L22,2 Z',fill:css('--surface-3'),stroke:STR},g));
+    el('path',{d:'M-50,-34 L-50,14 M38,-28 L38,8',stroke:css('--conc-1'),'stroke-width':4},g);
+    // savka: kužel + koleno doprava
+    wet.push(el('path',{d:'M-18,8 L-22,30 Q-22,44 -6,46 L46,46 L46,22 L18,22 L18,8 Z',fill:css('--surface-3'),stroke:STR},g));
+    // náboj s kuželem
+    el('path',{d:'M-7,-12 L7,-12 L7,4 Q7,14 0,17 Q-7,14 -7,4 Z',fill:css('--surface-2'),stroke:T2,'stroke-width':1.2},g);
+    nb=x.nb||5; R=19;
+  } else {
+    // ocelová spirála – kruhové průřezy, vlevo větší (vstup), vpravo menší
+    wet.push(el('circle',{cx:-33,cy:-12,r:12,fill:css('--surface-3'),stroke:T2,'stroke-width':1.6},g));
+    wet.push(el('circle',{cx:30,cy:-12,r:8,fill:css('--surface-3'),stroke:T2,'stroke-width':1.6},g));
+    // savka: užší kužel + koleno
+    wet.push(el('path',{d:'M-11,6 L-16,30 Q-16,44 -2,46 L46,46 L46,24 L12,24 L11,6 Z',fill:css('--surface-3'),stroke:STR},g));
+    // oběžné kolo: horní disk + věnec (meridiánový řez)
+    el('path',{d:'M-19,-17 L19,-17 L19,-13 L-19,-13 Z',fill:css('--surface-2'),stroke:T2,'stroke-width':1.2},g);
+    el('path',{d:'M-19,-13 Q-17,0 -11,7 M19,-13 Q17,0 11,7',fill:'none',stroke:T2,'stroke-width':2.4},g);
+    nb=7; R=17;
+  }
+  // rozváděcí lopatky (natáčejí se podle otevření)
+  const gv=[-1,1].map(sg=>el('path',{d:'',stroke:css('--s2'),'stroke-width':2.2,'stroke-linecap':'round'},g));
+  for (let b=0;b<nb;b++) blades.push(el('path',{d:'',fill:css('--accent'),stroke:css('--accent'),'stroke-width':1,'stroke-linejoin':'round'},g));
+  const lab=el('text',{x:0,y:62,'font-size':11.5,'text-anchor':'middle',fill:css('--text'),class:'m','font-weight':600},g);
+  const lab2=el('text',{x:0,y:75,'font-size':10.5,'text-anchor':'middle',fill:css('--muted'),class:'m'},g);
+  if (!bare) el('text',{x:0,y:-88,'font-size':10,'text-anchor':'middle',fill:T2,'font-weight':700},g).textContent=(x.rev?'RTG':'TG')+(i+1);
+  const out=el('path',{d:'M20,34 L44,34',stroke:W,'stroke-width':3,fill:'none','stroke-dasharray':'5 6',class:'flowing',opacity:0},g);
+  // elektrický vývod z generátoru k transformátoru – tloušťka a jas podle výkonu
+  const ele=el('path',{d:'M27,-62 L46,-62 L46,-96',stroke:css('--light'),'stroke-width':0,fill:'none','stroke-dasharray':'3 5',class:'flowing',opacity:0},g);
+  const bolt=el('text',{x:49,y:-84,'font-size':12,fill:css('--light'),opacity:0},g); bolt.textContent='⚡';
+  // aktualizace: fáze otáčení (stupně) a otevření 0..1
+  const upd=(ph,op,wetOn,pf,pump,guide)=>{ const a0=ph*Math.PI/180; pf=pf||0; const gOpen=guide==null?op:guide; // rozváděcí lopatky mají vlastní otevření, u Kaplanu se liší od natočení oběžného kola
+    ele.setAttribute('stroke-width',pf>0.01?(1+5*pf).toFixed(1):0); ele.setAttribute('opacity',pf>0.01?0.35+0.65*pf:0); ele.setAttribute('stroke',pump?css('--s7'):css('--light')); ele.setAttribute('style',pump?'animation-direction:reverse':''); bolt.setAttribute('opacity',pf>0.01?0.4+0.6*pf:0);
+    blades.forEach((b,k)=>{ const a=a0+k*2*Math.PI/nb, sx=Math.sin(a), cz=Math.cos(a), front=cz>0;
+      if (kind==='K'){ const tilt=(3+9*op)*cz, w=1.2+3.5*Math.abs(cz), r0=7*sx, r1=R*sx;
+        b.setAttribute('d',`M${r0},${-3-w} L${r1},${-3-w+tilt} L${r1},${-3+w+tilt} L${r0},${-3+w} Z`); }
+      else { const xt=R*sx, xb=11*sx; b.setAttribute('d',`M${xt},-13 Q${xt*0.95+3*cz},-2 ${xb},6`); b.setAttribute('fill','none'); b.setAttribute('stroke-width',1.4+1.6*Math.abs(cz)); }
+      b.setAttribute('opacity',front?1:.28); });
+    const ga=(0.15+0.75*gOpen); gv.forEach((p,j)=>{ const sg=j?1:-1, xx=sg*(kind==='K'?21:20), dx=Math.cos(ga)*4, dy=Math.sin(ga)*4; p.setAttribute('d',`M${xx-dx},${-6-dy} L${xx+dx},${-6+dy}`); });
+    wet.forEach(p=>p.setAttribute('fill',wetOn?W:css('--surface-3'))); wet.forEach(p=>p.setAttribute('fill-opacity',wetOn?.3+.6*gOpen:1)); };
+  if (!bare){ spin[i]=spin[i]||i*23; upd(spin[i],0,false); } else upd(0,0,false);
+  return {g,glow,gen,lab,lab2,out,cx,cy,upd,kind,rot:{setAttribute(){}}}; }
+
+// zvětšený řez jedním soustrojím s popisy částí
+function drawTurbineInset(svg,x0,y0,kind,x){ const w=296,h=284, g=el('g',{},svg);
+  el('rect',{x:x0,y:y0,width:w,height:h,rx:12,fill:css('--surface'),'fill-opacity':.94,stroke:css('--accent'),'stroke-width':1.5},g);
+  el('text',{x:x0+14,y:y0+22,'font-size':13,'font-weight':700,fill:css('--text')},g).textContent=KINDNAME[kind];
+  el('text',{x:x0+14,y:y0+38,'font-size':10.5,fill:css('--muted')},g).textContent=kind==='K'?'nízký spád · velký průtok · lopatky se natáčejí':kind==='RF'?'turbína i čerpadlo · otáčí se oběma směry':'vyšší spád · pevné zakřivené lopatky';
+  el('text',{x:x0+14,y:y0+h-10,'font-size':10,fill:css('--muted')},g).textContent='otáčky stálé (synchronní stroj 50 Hz) · výkon = průtok × spád';
+  const cx=x0+80, cy=y0+160, sc=1.25, T=drawTurbine(g,x||{},cx,cy,kind,sc,0,true);
+  const P=(px,py)=>[cx+px*sc,cy+py*sc];
+  const parts=kind==='K'
+    ? [['generátor',0,-62],['hřídel',2,-32],['rozváděcí lopatky',21,-6],['oběžné kolo – vrtule s natáčivými lopatkami',14,-2],['betonová spirála',30,-14],['savka (difuzor)',36,36]]
+    : [['generátor',0,-62],['hřídel',2,-32],['ocelová spirála',36,-14],['rozváděcí lopatky',20,-6],['oběžné kolo – disk, věnec, pevné lopatky',12,0],['savka (difuzor)',36,36]];
+  const lx=x0+158; parts.forEach((p,k)=>{ const [px,py]=P(p[1],p[2]), ly=y0+66+k*32;
+    el('path',{d:`M${px},${py} L${lx-14},${ly} L${lx-4},${ly}`,fill:'none',stroke:css('--text-2'),'stroke-opacity':.55,'stroke-width':1},g);
+    el('circle',{cx:px,cy:py,r:2,fill:css('--text-2')},g);
+    const t=el('text',{x:lx,y:ly+4,'font-size':10.5,fill:css('--text-2')},g); const words=p[0].split(' – ');
+    t.textContent=words[0]; if (words[1]){ el('text',{x:lx,y:ly+16,'font-size':9.5,fill:css('--muted')},g).textContent=words[1]; } });
+  return T; }
+
+const KINDNAME={K:'Kaplanova turbína',F:'Francisova turbína',RF:'Francisova reverzní (turbína/čerpadlo)'};
+  // živá data → stav díla. Kudy voda teče, veřejné není: kresba počítá nejdřív s turbínami, přebytek jde přes přeliv, případně výpustmi
+  function feed(id, N) {
+    const c = N?.dams?.d?.[id], d = sim.D[id], u = d.d.units, p = DAM_P[id]; if (c?.h == null) return false;
+    const q = Math.max(0, c.qout ?? 0), mw = damPower(id, N) || 0, n = d.units.length; d.h = c.h;
+    d.tw = Math.max(p[1] + p[2] * Math.pow(q, p[3]), (p[0] && N.dams.d[p[0]]?.h) || 0); d.twS = d.tw;
+    const qt = mw > 0 ? Math.min(q, p[5]) : 0, run = qt > 0 ? Math.min(n, Math.ceil(qt / u.Qmax - .02) || 1) : 0, rest = q - qt;
+    d.units.forEach((x, i) => { x.Q = i < run ? qt / run : 0; x.P = i < run ? mw / run : 0; x.avail = true; });
+    d.Qturb = qt; const big = rest > Math.max(5, p[4]) || (qt > 0 && rest > .5); d.Qspill = big ? Math.min(rest, d.spillCap(d.h)) : 0; d.Qoutl = big && d.d.outK > 0 ? rest - d.Qspill : 0; d.Qin = c.qin ?? 0; d.Qout = q;
+    return true;
+  }
+  const EN = [['stálé nadržení', 'dead storage'], ['min. provozní', 'min. operating'], ['max. zásobní', 'max. operating'], ['max. retenční', 'max. flood'], ['pilíř (za řezem)', 'pier (behind section)'], ['sypaná hráz s jádrem · koruna', 'embankment dam with core · crest'], ['koruna', 'crest'], ['přeliv 2×10 m · sklopné klapky ↷', 'spillway 2×10 m · flap gates ↷'], ['klapka ↓', 'gate ↓'], ['spodní výpusti', 'bottom outlets'], ['výpusti', 'outlets'], ['přeliv', 'spillway'], ['vtokový objekt', 'intake tower'], ['vtok ▸', 'intake ▸'], ['min. pro turbíny', 'min. for turbines'], ['podzemní strojovna (kaverna)', 'underground powerhouse (cavern)'], ['strojovna', 'powerhouse'], ['směr toku →', 'flow direction →'], ['dolní voda', 'tailwater'], ['m n.m.', 'm a.s.l.'], ['MVE', 'small hydro'], ['do starého koryta', 'to the old river bed'], ['tlakové šachty', 'pressure shafts'], ['spád až', 'head up to'], ['pod 700', 'below 700'], ['výškově zkráceno', 'vertical scale reduced'], ['přístupová štola', 'access tunnel'], ['odpadní tunel', 'tailrace tunnel'], ['jádro', 'core'],
+    ['Kaplanova turbína', 'Kaplan turbine'], ['Francisova turbína', 'Francis turbine'], ['nízký spád · velký průtok · lopatky se natáčejí', 'low head · large flow · adjustable blades'], ['vyšší spád · pevné zakřivené lopatky', 'higher head · fixed curved blades'], ['otáčky stálé (synchronní stroj 50 Hz) · výkon = průtok × spád', 'constant speed (50 Hz synchronous) · power = flow × head'], ['generátor', 'generator'], ['hřídel', 'shaft'], ['rozváděcí lopatky', 'guide vanes'], ['oběžné kolo', 'runner'], ['vrtule s natáčivými lopatkami', 'propeller, adjustable blades'], ['disk, věnec, pevné lopatky', 'crown, band, fixed blades'], ['betonová spirála', 'concrete spiral case'], ['ocelová spirála', 'steel spiral case'], ['savka (difuzor)', 'draft tube']];
+  function english(svg) { for (const t of svg.querySelectorAll('text')) { const s = t.textContent; let o = s; for (const [a, b] of EN) if (o.includes(a)) o = o.replace(a, b); if (o !== s) t.textContent = o; } }
+  window.renderRez = function (el, id, N, ctx) {
+    NF = ctx.nf; if (!feed(id, N)) { el.innerHTML = `<p class="mu">${ctx.lang === 'cs' ? 'Pro tohle dílo teď nejsou data.' : 'No data for this dam now.'}</p>`; return; }
+    sim.hourOfDay = ctx.hour; for (const k in dref) delete dref[k]; for (const k in dd) delete dd[k]; for (const k in spin) { delete spin[k]; delete spd[k]; }
+    el.innerHTML = `<svg class="rez" viewBox="0 0 1000 560" role="img" aria-label="${ctx.label}"></svg>`; const svg = host = el.firstChild, en = ctx.lang !== 'cs'; detId = id; buildDetail();
+    svg.querySelectorAll('title').forEach(t => t.remove()); if (en) english(svg);
+    let last = performance.now(); animDetail(0); if (en) english(svg);
+    if (!ctx.reduced) (function loop(t) { if (!svg.isConnected || host !== svg) return; const dt = Math.min(.1, Math.max(.001, (t - last) / 1000)); last = t; animDetail(dt); if (en) english(svg); requestAnimationFrame(loop); })(last);
+    return sim.D[id];
+  };
+})();
+</script>
 <script>'use strict';
 const BASE = 'https://raw.githubusercontent.com/vit20041/vltavska-kaskada/data/';
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -1005,11 +1535,12 @@ const INFO = {
  price: ['Velkoobchodní čtvrthodinová cena denního trhu OTE, bez distribuce a daní. Ceny na zítřek obvykle vycházejí kolem 14. hodiny.', 'Wholesale 15-minute day-ahead price by OTE, without grid fees and taxes. Prices for tomorrow are usually published around 2 pm.'],
  co2: ['Gramy CO₂ na vyrobenou kilowatthodinu, údaj přímo od ČEPS.', 'Grams of CO₂ per kWh generated, published by ČEPS.'],
  mix: ['Čtvrthodinové průměry ČEPS podle typu zdroje. Emise CO₂ najdeš v panelu Zeptej se.', '15-minute averages by ČEPS by source type.'] };
+const DORD = ['lipno1', 'lipno2', 'hnevkovice', 'korensko', 'orlik', 'kamyk', 'slapy', 'stechovice', 'vrane'];
 const ZN = { CZ: ['Česko', 'Czechia'], 'DE-LU': ['Německo', 'Germany'], AT: ['Rakousko', 'Austria'], PL: ['Polsko', 'Poland'], SK: ['Slovensko', 'Slovakia'], HU: ['Maďarsko', 'Hungary'] };
 const DN = { lipno1: 'Lipno I', lipno2: 'Lipno II', hnevkovice: 'Hněvkovice', korensko: 'Kořensko', orlik: 'Orlík', kamyk: 'Kamýk', slapy: 'Slapy', stechovice: 'Štěchovice', vrane: 'Vrané' };
 let full = false, back = null; // full = okno přes celou obrazovku, back = kam se vrátit z grafu hladiny
 function openM(k, f) { if (k === 'vlt') f = true; if (f != null) full = f; else if (!dlg.open) full = false; if (!k.startsWith('dam:')) back = null; open = k; if (k === 'freq' && dp > 24) dp = 24; if (k.startsWith('dam:')) dp = 168; drawM(); if (!dlg.open) dlg.showModal(); drawM(); }
-function shell(title, body, per = '') { dlg.classList.toggle('full', full); dlg.innerHTML = `<div class="dl"><header><h2>${title}</h2><div style="display:flex;gap:1rem;align-items:center">${back ? `<button class="chip" data-back>← ${t('vl')}</button>` : ''}${per}${open === 'vlt' ? '' : `<button class="x" data-fs title="${full ? t('min') : t('max')}" aria-label="${full ? t('min') : t('max')}">${full ? '⤡' : '⤢'}</button>`}<button class="x" aria-label="${t('close')}">×</button></div></header>${body}</div>`; }
+function shell(title, body, per = '') { dlg.classList.toggle('full', full); dlg.classList.toggle('wide', !!open?.startsWith('dam:')); dlg.innerHTML = `<div class="dl"><header><h2>${title}</h2><div style="display:flex;gap:1rem;align-items:center">${back ? `<button class="chip" data-back>← ${t('vl')}</button>` : ''}${per}${open === 'vlt' ? '' : `<button class="x" data-fs title="${full ? t('min') : t('max')}" aria-label="${full ? t('min') : t('max')}">${full ? '⤡' : '⤢'}</button>`}<button class="x" aria-label="${t('close')}">×</button></div></header>${body}</div>`; }
 const perB = dis => `<div class="tabs">${[3, 24, 168].map(p => `<button data-dp="${p}" aria-pressed="${dp === p}" ${dis.includes(p) ? 'disabled' : ''}>${p === 168 ? L('7 dní', '7 days') : p + ' h'}</button>`).join('')}</div>`;
 function stats(s, u, d, x0) { const a = s.v.map((v, i) => [v, s.t[i]]).filter(q => q[0] != null && q[1] >= x0 && q[1] <= Date.now() / MIN); if (!a.length) return ''; const mi = a.reduce((p, q) => q[0] < p[0] ? q : p), mx = a.reduce((p, q) => q[0] > p[0] ? q : p), l = a.at(-1), av = a.reduce((p, q) => p + q[0], 0) / a.length; return `<div class="st">${[['cur', l], ['max', mx], ['min', mi], ['avg', [av]]].map(([k, q]) => `<div>${t(k)}<b>${nf(q[0], d)} ${u}</b>${q[1] ? dhm(q[1]) : ''}</div>`).join('')}</div>`; }
 function drawM() {
@@ -1025,7 +1556,10 @@ function drawM() {
   else if (k === 'mix') { o = mixOpt(dp); ti = t('mix'); s = genS(dp); }
   else if (k.startsWith('b:')) { const b = k.slice(2); s = neg(ser(b, dp)); ti = `${BC[b][1](L)} <span class="mu">${BC[b][0]}</span>`; info = INFO.net[lang === 'cs' ? 0 : 1]; o = { ...R, zero: 1, unit: u, series: [...(dp <= 24 ? [{ name: t('plan'), color: '#7f949e', dash: 1, w: 1.5, s: neg(mins(N.flows[b].p)) }] : []), { name: t('exp'), color: '#ffb224', fill: 1, s }] }; }
   else if (k.startsWith('dam:')) { const id = k.slice(4), c = N.dams?.d[id] || {}, a = (H?.dams || []).filter(x => x.d[id]?.h != null); s = { t: a.map(x => x.t / MIN), v: a.map(x => x.d[id].h) }; ti = DN[id]; dis = [3]; if (dp < 24) dp = 24; o = { ...range(dp), unit: 'm', dec: 2, ax: 2, series: [{ name: t('level'), color: '#3f9dff', fill: 1, s }] };
-    shell(ti, `<div class="st">${[['level', c.h, 2, 'm n. m.'], ['inflow', c.qin, 1, 'm³/s'], ['outflow', c.qout, 1, 'm³/s'], [L('Výkon, odhad', 'Output, estimate'), damPower(id, N), 1, 'MW'], [L('Instalovaný výkon', 'Installed capacity'), DAM_P[id][6], 1, 'MW'], ['vol', c.V, 1, L('mil. m³', 'million m³')]].map(([a, v, e, w]) => `<div>${t(a)}<b>${nf(v, e)} ${w}</b></div>`).join('')}</div><div class="big ch" id="bg"></div><p>${L('Data Povodí Vltavy, měřeno', 'Data by Povodí Vltavy, measured')} ${dhm(N.dams.t)}. ${L('Skutečný výkon elektrárny není veřejný. Odhad počítáme z odtoku a spádu; při přepadu přes přelivy je nadsazený, pod minimálním průtokem turbín ukazuje nulu.', 'Actual plant output is not public. The estimate uses outflow and head; it is too high when water is spilled and zero below the minimum turbine flow.')} <a href="https://vit20041.github.io/vltavska-kaskada/" target="_blank" rel="noopener">${L('Řez dílem najdeš v simulátoru kaskády', 'See the dam cross-section in the cascade simulator')}</a>. <a href="https://vit20041.github.io/vltavska-kaskada/" target="_blank" rel="noopener">${L('Otevřít simulátor kaskády', 'Open the cascade simulator')}</a></p>`, perB(dis)); chart($('#bg'), o); return; }
+    const di = DORD.indexOf(id), nav = [-1, 1].map(j => { const x = DORD[di + j]; return !x ? "" : `<button class="chip" data-dam="${x}">${j < 0 ? '← ' : ''}${DN[x]}${j > 0 ? ' →' : ''}</button>`; }).join('');
+    shell(ti, `<div class="dm"><div id="rz"></div><div class="dmr"><div class="st">${[['level', c.h, 2, 'm n. m.'], ['inflow', c.qin, 1, 'm³/s'], ['outflow', c.qout, 1, 'm³/s'], [L('Výkon, odhad', 'Output, estimate'), damPower(id, N), 1, 'MW'], [L('Instalovaný výkon', 'Installed capacity'), DAM_P[id][6], 1, 'MW'], ['vol', c.V, 1, L('mil. m³', 'million m³')]].map(([a, v, e, w]) => `<div>${t(a)}<b>${nf(v, e)} ${w}</b></div>`).join('')}</div><div class="big ch" id="bg"></div><p>${L('Data Povodí Vltavy, měřeno', 'Data by Povodí Vltavy, measured')} ${dhm(N.dams.t)}. ${L('Výkon, počet běžících strojů a rozdělení vody mezi turbíny a přelivy jsou odhad z odtoku a spádu, skutečné hodnoty nejsou veřejné. Řez je schematický, převzatý ze simulátoru.', 'Output, number of running units and the split between turbines and spillways are estimated from outflow and head, actual values are not public. The section is schematic, taken from the simulator.')} <a href="https://vit20041.github.io/vltavska-kaskada/" target="_blank" rel="noopener">${L('Otevřít simulátor kaskády', 'Open the cascade simulator')}</a></p></div></div>`, nav + perB(dis));
+    try { renderRez($('#rz'), id, N, { lang, nf, reduced: RED, label: DN[id], hour: +df({ hour: 'numeric', hourCycle: 'h23' }, Date.now()).replace(/\D/g, '') + new Date().getMinutes() / 60 }); } catch (e) { console.error('rez', e); }
+    chart($('#bg'), o); return; }
   else if (k.startsWith('pl:')) { const p = PL[k.slice(3)], tot = N.gen?.s[p[3]], i = lastOf(tot), ou = (N.outages || []).filter(x => x.active && (x.unit + x.plant).toLowerCase().includes(p[0].split(' ')[0].toLowerCase().slice(0, 6)));
     shell(p[0], `<div class="st"><div>${L('Zdroj', 'Source')}<b>${t(p[3])}</b></div><div>${L('Instalovaný výkon', 'Installed capacity')}<b>${p[4]} MW</b></div><div>${L('Všechny zdroje tohoto typu teď', 'All sources of this type now')}<b>${nf(tot?.[i])} MW</b></div></div><div class="big ch" id="bg"></div><p>${L('Výrobu jednotlivých elektráren v reálném čase nikdo veřejně neposkytuje, graf proto ukazuje součet stejného typu za celé Česko. Výkony jsou z OpenStreetMap a Wikidat.', 'Real-time output of single plants is not public, so the chart shows all Czech sources of the same type. Capacities come from OpenStreetMap and Wikidata.')} ${ou.map(x => esc(x.unit)).join(', ')}</p>`, perB([])); chart($('#bg'), { ...range(dp), zero: 1, unit: 'MW', series: [{ name: t(p[3]), color: COL[p[3]], fill: 1, step: 1, s: dp > 24 ? hser(p[3]) : { t: N.gen?.t || [], v: tot || [] } }] }); return; }
   else if (k.startsWith('ln:')) { const l = LINES[k.slice(3)], n = l.r ? L('Vedení ', 'Line ') + esc(l.r.replace(/;/g, ' + ')) : L('Vedení', 'Line'); const sb = l.b && neg(ser(l.b, dp));
@@ -1053,7 +1587,7 @@ const SN = { load: ['Spotřeba', 'Demand', 1], flows: ['Přeshraniční toky', '
 function srcM() { const g = lang === 'cs' ? 0 : 1; shell(t('src'), `<table><tr><th></th><th>${L('Údaj', 'Data')}</th><th>${L('Zdroj', 'Source')}</th><th>${L('Čas měření', 'Measured')}</th><th>${L('Naposledy staženo', 'Last fetched')}</th><th>${L('Interval', 'Interval')}</th></tr>${Object.entries(N.src).map(([k, s]) => `<tr><td><i class="dot ${s.err ? 'b' : ''}"></i></td><td>${SN[k]?.[g] || k}</td><td>${SRC[k] || ''}</td><td>${s.t ? dhm(s.t / MIN) : '–'}</td><td>${s.ok ? hm(s.ok / MIN) : '–'}${s.err ? ` <span class="bad">${esc(s.err)}</span>` : ''}</td><td>${SN[k]?.[2] || ''} min</td></tr>`).join('')}</table>
  <p>${L('Data sbírá automat na GitHubu a stránka si je každou minutu sama načte. Údaje jsou informativní a neověřené.', 'A collector on GitHub gathers the data and this page reloads it every minute. Figures are informative and unverified.')}</p><p class="mu" style="font-size:.85rem">ČEPS, a.s. · OTE, a.s. · ČNB · ČHMÚ (CC BY 4.0) · Open-Meteo.com (CC BY 4.0) · Povodí Vltavy, s. p. · Bundesnetzagentur | SMARD.de (CC BY 4.0) · © OpenStreetMap contributors (ODbL) · Natural Earth · Wikidata</p>`); }
 dlg.addEventListener('close', () => { open = null; hideTip(); });
-dlg.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === dlg || b?.matches('.x:not([data-fs])')) return dlg.close(); if (!b) return; if (b.dataset.fs != null) { full = !full; drawM(); return dlg.querySelector('[data-fs]').focus(); } if (b.dataset.back != null) return openM(back); if (b.dataset.dp) { dp = +b.dataset.dp; drawM(); } else if (b.dataset.q) { askId = b.dataset.q; drawM(); dlg.querySelector(`[data-q="${askId}"]`).focus(); } else if (b.dataset.rd) { rules.splice(+b.dataset.rd, 1); store.set('rules', rules); drawM(); } else if (b.id === 'aa') { const v = parseFloat($('#av').value); if (isFinite(v)) { rules.push({ m: $('#am').value, op: $('#ao').value, v }); store.set('rules', rules); drawM(); checkRules(); } } else if (b.id === 'an') Notification.requestPermission().then(drawM); });
+dlg.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === dlg || b?.matches('.x:not([data-fs])')) return dlg.close(); if (!b) return; if (b.dataset.fs != null) { full = !full; drawM(); return dlg.querySelector('[data-fs]').focus(); } if (b.dataset.back != null) return openM(back); if (b.dataset.dam) return openM('dam:' + b.dataset.dam); if (b.dataset.dp) { dp = +b.dataset.dp; drawM(); } else if (b.dataset.q) { askId = b.dataset.q; drawM(); dlg.querySelector(`[data-q="${askId}"]`).focus(); } else if (b.dataset.rd) { rules.splice(+b.dataset.rd, 1); store.set('rules', rules); drawM(); } else if (b.id === 'aa') { const v = parseFloat($('#av').value); if (isFinite(v)) { rules.push({ m: $('#am').value, op: $('#ao').value, v }); store.set('rules', rules); drawM(); checkRules(); } } else if (b.id === 'an') Notification.requestPermission().then(drawM); });
 
 /* ---------- režim TV ---------- */
 let tv = 0, lock = null; const at = (lo, la) => pr(lo, la);

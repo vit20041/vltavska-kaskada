@@ -112,5 +112,6 @@ Po dokončení úpravy: pečlivě otestovat (regrese + ostré snímky) a rovnou 
   až s tajným klíčem repozitáře `ENTSOE_TOKEN`; proti ostrému API zatím neověřeno.
 - Výkon děl kaskády na stránce je ODHAD z odtoku a spádu (`damPower` ve vltava.js, parametry z core.js). Emise CO₂ = ČEPS, ceny sousedů = SMARD.de (CC BY 4.0, Slovensko tam není).
   Přehrávání 24 h: proměnná `RT` v app.js (minuta záznamu, null = živě). Vrstvy mapy `LAY`, bloky hranic `placeCards`. Velký profil kaskády `grid/src/profil.js` (geometrie jako schema/vltavska-kaskada-profil),
+  náhledy elektráren `grid/src/rez.js` (kresby a DAMS_DEF vkládá build přímo z detail.js, core.js a ui.html – po jejich změně sestavit i grid/build.ps1),
   zvětšení dlaždic `maxTile`, stav poslední aktualizace `UP`/`upd`.
 - Toky jsou jen za celé hranice a výroba jen za typy zdrojů; jednotlivá vedení a elektrárny v reálném čase veřejné nejsou – nedopočítávat.
