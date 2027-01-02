@@ -368,7 +368,8 @@ function stat() { fsLab(); document.documentElement.lang = lang; document.title 
 function render() { if (!N) return; for (const f of [kpis, mix, events, cards, bottom, ticker, () => window.damList?.()]) try { f(); } catch (e) { console.error(f.name, e); } dirty = true; $('#srcb').innerHTML = `${dot(N.at / MIN, 5, 30)}${L('Data z', 'Data as of')} ${hm(N.at / MIN)}`; if (open && !['al'].includes(open)) drawM(); }
 
 /* ---------- načítání ---------- */
-const getJ = async u => { const r = await fetch(BASE + u, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+// GitHub posílá i „neexistuje“ s platností 5 minut, prohlížeč by si ho zapamatoval a nový soubor neviděl: proto mimo mezipaměť
+const getJ = async u => { const r = await fetch(BASE + u + "?" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(r.status); return r.json(); };
 // výsledek poslední aktualizace: ok = čerstvá data, wait = automat zatím novější neuložil, err = nepodařilo se stáhnout
 const UP = { st: null, t: null, next: 0, busy: false };
 async function load() {

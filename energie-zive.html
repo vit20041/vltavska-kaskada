@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="build" content="1c32b5b278"><meta name="theme-color" content="#071014"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Soustava živě"><link rel="apple-touch-icon" href="app/icon-180.png">
+<meta name="build" content="6c63e6eb1a"><meta name="theme-color" content="#071014"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Soustava živě"><link rel="apple-touch-icon" href="app/icon-180.png">
 <title>Soustava živě</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23071014'/%3E%3Cpath d='M18 3 7 18h8l-2 11 12-16h-8z' fill='%23ffb224'/%3E%3C/svg%3E">
 <style>
@@ -1740,7 +1740,8 @@ function stat() { fsLab(); document.documentElement.lang = lang; document.title 
 function render() { if (!N) return; for (const f of [kpis, mix, events, cards, bottom, ticker, () => window.damList?.()]) try { f(); } catch (e) { console.error(f.name, e); } dirty = true; $('#srcb').innerHTML = `${dot(N.at / MIN, 5, 30)}${L('Data z', 'Data as of')} ${hm(N.at / MIN)}`; if (open && !['al'].includes(open)) drawM(); }
 
 /* ---------- načítání ---------- */
-const getJ = async u => { const r = await fetch(BASE + u, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+// GitHub posílá i „neexistuje“ s platností 5 minut, prohlížeč by si ho zapamatoval a nový soubor neviděl: proto mimo mezipaměť
+const getJ = async u => { const r = await fetch(BASE + u + "?" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(r.status); return r.json(); };
 // výsledek poslední aktualizace: ok = čerstvá data, wait = automat zatím novější neuložil, err = nepodařilo se stáhnout
 const UP = { st: null, t: null, next: 0, busy: false };
 async function load() {
