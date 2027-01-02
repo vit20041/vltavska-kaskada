@@ -16,12 +16,12 @@ const TV = { i: 0, pause: false, fs: false, h: 0, h2: 0 }, tvm = $('#tvm');
 const tvList = () => { const l = TVP.rot ? Object.keys(TVS).filter(k => TVP.on.includes(k)) : [TVP.one]; return l.length ? l : ['all']; };
 const tvSave = () => store.set('tv', TVP);
 function tvShow(d = 0) {
-  if (!tv) return; clearTimeout(TV.h); clearTimeout(TV.h2); const l = tvList(); TV.i = ((TV.i + d) % l.length + l.length) % l.length; const k = l[TV.i];
+  if (!tv) return; clearTimeout(TV.h); clearTimeout(TV.h2); const l = tvList(); const j = TV.jump; TV.jump = null; if (!j) TV.i = ((TV.i + d) % l.length + l.length) % l.length; else if (l.includes(j)) TV.i = l.indexOf(j); const k = TV.k = j || l[TV.i];
   if (dlg.open) dlg.close(); if (maxed) maxTile(maxed); zoomTo(1); document.body.dataset.scr = k; TVS[k][1](); tvBar();
-  if (!TV.pause && (l.length > 1 || k === 'map' || k === 'dam')) TV.h = setTimeout(() => tvShow(1), TVP.sec * 1000);
+  if (!TV.pause && (l.length > 1 || j || k === 'map' || k === 'dam')) TV.h = setTimeout(() => tvShow(1), TVP.sec * 1000);
 }
 function tvBar() {
-  const l = tvList(), many = l.length > 1; $('#tvc').innerHTML = `<span>${TVS[l[TV.i]][0][lang === 'cs' ? 0 : 1]}${many ? ` <i>${TV.i + 1}/${l.length}</i>` : ''}</span>` + (many ? `<button data-t="-1" aria-label="${L('Předchozí', 'Previous')}">‹</button><button data-t="p" aria-label="${TV.pause ? L('Pokračovat', 'Resume') : L('Pozastavit', 'Pause')}">${TV.pause ? '▶' : '❚❚'}</button><button data-t="1" aria-label="${L('Další', 'Next')}">›</button>` : '') + `<button data-t="m">${L('Nabídka', 'Menu')}</button>`;
+  const l = tvList(), many = l.length > 1; $('#tvc').innerHTML = `<span>${TVS[TV.k || l[TV.i]][0][lang === 'cs' ? 0 : 1]}${many ? ` <i>${TV.i + 1}/${l.length}</i>` : ''}</span>` + (many ? `<button data-t="-1" aria-label="${L('Předchozí', 'Previous')}">‹</button><button data-t="p" aria-label="${TV.pause ? L('Pokračovat', 'Resume') : L('Pozastavit', 'Pause')}">${TV.pause ? '▶' : '❚❚'}</button><button data-t="1" aria-label="${L('Další', 'Next')}">›</button>` : '') + `<button data-t="m">${L('Nabídka', 'Menu')}</button>`;
 }
 $('#tvc').onclick = e => { const b = e.target.closest('button')?.dataset.t; if (b === 'p') { TV.pause = !TV.pause; tvShow(); } else if (b === 'm') tvMenu(); else if (b) tvShow(+b); };
 async function tvOn(fs = true) {
@@ -41,22 +41,29 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 let idleH; function wake() { document.body.classList.remove('idle'); clearTimeout(idleH); if (tv) idleH = setTimeout(() => document.body.classList.add('idle'), 6000); }
 for (const ev of ['pointermove', 'pointerdown', 'keydown']) addEventListener(ev, wake, { passive: true });
 // klepnutí do obrazovky (třeba na graf) střídání na minutu podrží
-document.addEventListener('click', e => { if (!tv || !e.isTrusted || e.target.closest('#tvc,#tvm')) return; clearTimeout(TV.h); clearTimeout(TV.h2); if (!TV.pause) TV.h = setTimeout(() => tvShow(1), 60000); }, true);
+// první stisk na televizi skryje lištu prohlížeče (přes celou obrazovku jde obálka, ne vnitřní rámec)
+let fsTry = false; document.addEventListener('click', e => { if (!tv || !TVD || fsTry || !e.isTrusted || self === top) return; fsTry = true; try { top.document.documentElement.requestFullscreen()?.catch?.(() => { }); } catch { } }, true);
+document.addEventListener('click', e => { if (tv && TVD && e.isTrusted && !e.target.closest('#tvc,#tvm')) { e.preventDefault(); e.stopPropagation(); return tvMenu(); } // na televizi s kurzorem otevře klepnutí kamkoli nabídku
+  if (!tv || !e.isTrusted || e.target.closest('#tvc,#tvm')) return; clearTimeout(TV.h); clearTimeout(TV.h2); if (!TV.pause) TV.h = setTimeout(() => tvShow(1), 60000); }, true);
 
+// rozměry okna do nabídky, ať jde z fotky televize poznat, co prohlížeč hlásí
+function tvSize() { let w = window; try { if (top.innerWidth) w = top; } catch { } return `${w.innerWidth} × ${w.innerHeight}, ${Math.round(w.devicePixelRatio * 100) / 100}×, ${screen.width} × ${screen.height}`; }
 function tvMenu() {
   const g = lang === 'cs' ? 0 : 1, ck = (k, n) => `<button class="chip" data-o="${k}" aria-pressed="${TVP.rot ? TVP.on.includes(k) : TVP.one === k}">${n}</button>`, ch = (a, v, n) => `<button class="chip" data-s="${a}" data-v="${v}" aria-pressed="${String(TVP[a]) === String(v)}">${n}</button>`, foc = document.activeElement?.closest?.('#tvm') && [...tvm.querySelectorAll('button')].indexOf(document.activeElement);
   tvm.innerHTML = `<div class="dl"><header><h2>${L('Zobrazení na televizi', 'TV display')}</h2><button class="x" data-x aria-label="${t('close')}">×</button></header>
+  ${tv ? `<h3>${L('Přejít hned na', 'Go to')}</h3><div class="ro">${Object.entries(TVS).map(([k, v]) => `<button class="chip" data-j="${k}">${v[0][g]}</button>`).join('')}</div>` : ''}
   <h3>${L('Způsob', 'Mode')}</h3><div class="ro">${ch('rot', true, L('Střídat obrazovky', 'Rotate screens'))}${ch('rot', false, L('Jedna stálá obrazovka', 'One fixed screen'))}</div>
   <h3>${TVP.rot ? L('Které obrazovky střídat', 'Screens to rotate') : L('Která obrazovka', 'Which screen')}</h3><div class="ro">${Object.entries(TVS).map(([k, v]) => ck(k, v[0][g])).join('')}</div>
   ${TVP.rot || ['map', 'dam'].includes(TVP.one) ? `<h3>${L('Jak dlouho', 'How long')}</h3><div class="ro">${[10, 20, 30, 60].map(s => ch('sec', s, s + ' s')).join('')}</div>` : ''}
   <h3>${L('Okraj, když televize obraz ořezává', 'Margin, if the TV crops the picture')}</h3><div class="ro">${[0, 2, 4].map(s => ch('os', s, s ? s + ' %' : L('žádný', 'none'))).join('')}</div>
   <div class="ro" style="margin-top:.6rem"><button class="pri" data-go>${tv ? L('Pokračovat', 'Continue') : L('Spustit tady', 'Start here')}</button>${!tv && canCast() ? `<button class="chip" data-cast>${L('Poslat na televizi', 'Send to TV')}</button>` : ''}${tv ? `<button class="chip" data-off>${t('exit')}</button>` : ''}<button class="chip" data-lang>${lang === 'cs' ? 'English' : 'Česky'}</button></div>
-  <p class="mu">${tv ? L('Ovladač: šipky vlevo a vpravo přepínají obrazovku, OK pozastaví, nahoru nebo dolů otevře tuhle nabídku.', 'Remote: left and right switch screens, OK pauses, up or down opens this menu.') : L('V prohlížeči přímo na televizi otevři adresu <b>vit20041.github.io/vltavska-kaskada/tv</b>. Z počítače jde poslat i celá karta: v Chromu nabídka ⋮, Odeslat, uložit a sdílet, Odeslat.', 'In a browser on the TV itself open <b>vit20041.github.io/vltavska-kaskada/tv</b>. From a computer you can also cast the tab: Chrome menu ⋮, Cast, save and share, Cast.')}</p></div>`;
+  <p class="mu">${tv ? L('Ovladač s kurzorem: klepni kamkoli a otevře se tahle nabídka, obrazovky přepínají tlačítka vpravo dole. Ovladač bez kurzoru: šipky vlevo a vpravo přepínají obrazovku, OK pozastaví, nahoru nebo dolů otevře tuhle nabídku.', 'Remote with a cursor: click anywhere to open this menu, the buttons at the bottom right switch screens. Remote without a cursor: left and right switch screens, OK pauses, up or down opens this menu.') : L('V prohlížeči přímo na televizi otevři adresu <b>vit20041.github.io/vltavska-kaskada/tv</b>. Z počítače jde poslat i celá karta: v Chromu nabídka ⋮, Odeslat, uložit a sdílet, Odeslat.', 'In a browser on the TV itself open <b>vit20041.github.io/vltavska-kaskada/tv</b>. From a computer you can also cast the tab: Chrome menu ⋮, Cast, save and share, Cast.')}${tv ? ` <span style="opacity:.6">(${tvSize()})</span>` : ''}</p></div>`;
   clearTimeout(TV.h); if (!tvm.open) tvm.showModal(); const bs = tvm.querySelectorAll('button'); (foc >= 0 && bs[foc] || tvm.querySelector('[data-go]')).focus();
 }
 tvm.onclick = e => {
   if (e.target === tvm) return tvm.close(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.x != null) return tvm.close(); if (d.off != null) return tvOff(); if (d.cast != null) return castTv(); if (d.go != null) return tv ? tvm.close() : tvOn();
+  if (d.j) { TV.jump = d.j; return tvm.close(); }
   if (d.lang != null) { $('#bLang').click(); return tvMenu(); }
   if (d.o) { if (!TVP.rot) TVP.one = d.o; else if (TVP.on.includes(d.o)) { if (TVP.on.length > 1) TVP.on = TVP.on.filter(k => k !== d.o); } else TVP.on.push(d.o); } else if (d.s) TVP[d.s] = d.s === 'rot' ? d.v === 'true' : +d.v;
   TV.i = 0; tvSave(); tvOs(); tvMenu();
@@ -76,11 +83,12 @@ function step2d(dir) {
   if (best) { best.focus(); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
 addEventListener('keydown', e => {
-  const k = e.key, arrow = k.startsWith('Arrow'), inp = e.target.matches?.('input,select,textarea'); if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const k = !e.key || e.key === 'Unidentified' ? { 13: 'Enter', 23: 'Enter', 27: 'Escape', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown' }[e.keyCode] || '' : e.key, arrow = k.startsWith('Arrow'), inp = e.target.matches?.('input,select,textarea'); if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (tv && !tvm.open) {
     if (k === 'ArrowRight' || k === 'MediaTrackNext' || k === 'ChannelUp') tvShow(1); else if (k === 'ArrowLeft' || k === 'MediaTrackPrevious' || k === 'ChannelDown') tvShow(-1); else if ((k === 'Enter' || k === ' ') && !e.target.closest?.('#tvc') || k === 'MediaPlayPause') { TV.pause = !TV.pause; tvShow(); } else if (['ArrowUp', 'ArrowDown', 'Escape', 'GoBack', 'BrowserBack', 'ContextMenu'].includes(k)) tvMenu(); else return;
     e.preventDefault(); e.stopPropagation(); return;
   }
+  if (tvm.open && !e.isTrusted && (k === 'Enter' || k === 'Escape')) return k === 'Enter' ? document.activeElement?.click() : tvm.close(); // stisk předaný z rámce
   if (arrow && (tvm.open || TVD && !inp)) { e.preventDefault(); step2d(k); }
 }, true);
 

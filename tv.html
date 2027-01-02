@@ -1,4 +1,20 @@
 <!DOCTYPE html>
-<html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Soustava živě</title>
-<script>location.replace('energie-zive.html#tv')</script>
-<body style="background:#071014;color:#eef4f6;font:20px sans-serif"><a style="color:#35d6ff" href="energie-zive.html#tv">Soustava živě na televizi</a></body></html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1"><title>Soustava živě</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#071014}#o{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden}iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0}</style></head>
+<body><div id="o"><iframe allow="fullscreen; screen-wake-lock; autoplay" allowfullscreen></iframe></div>
+<script>
+// Stránka se kreslí vždy v šířce 1920 bodů a zmenší se na skutečně viditelnou plochu televize.
+var f = document.querySelector('iframe'), o = document.getElementById('o'), last = '';
+function fit() {
+  var v = window.visualViewport, w = o.clientWidth, h = o.clientHeight;
+  if (v && v.width > 100) { w = Math.min(w, v.width); h = Math.min(h, v.height); }
+  if (!w || !h || last === w + 'x' + h) return; last = w + 'x' + h;
+  var k = w / 1920; f.style.height = Math.round(h / k) + 'px'; f.style.transform = 'scale(' + k + ')';
+}
+fit(); addEventListener('resize', fit); setInterval(fit, 1000);
+f.onload = function () { try { f.contentWindow.focus(); } catch (e) { } };
+addEventListener('focus', f.onload);
+// šipky, které zůstaly v téhle obálce, předá dovnitř
+addEventListener('keydown', function (e) { var w = f.contentWindow; if (!w || !w.document.body) return; e.preventDefault(); w.focus(); (w.document.activeElement || w.document.body).dispatchEvent(new w.KeyboardEvent('keydown', { key: e.key, keyCode: e.keyCode, bubbles: true, cancelable: true })); });
+f.src = 'energie-zive.html#tv';
+</script></body></html>
