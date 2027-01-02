@@ -117,3 +117,6 @@ Po dokončení úpravy: pečlivě otestovat (regrese + ostré snímky) a rovnou 
 - Toky jsou jen za celé hranice a výroba jen za typy zdrojů; jednotlivá vedení a elektrárny v reálném čase veřejné nejsou – nedopočítávat.
 - Přítok nádrží z PVL je denní hodnota (mění se jednou ráno, zřejmě bilance předchozího dne), odtok je okamžitý. Čerpání přečerpávacích = ČEPS Load value1 − value2
   (řada `pump`), jen součet za ČR; chod jednotlivých PVE ani hladina Homole veřejné nejsou. Okno Štěchovice II = `openM('pve')`, `renderPve`. Přímé odkazy na zdroje: `srcU` v app.js.
+- Televize a telefon (`grid/src/tv.js`, 2. 1. 2027): `energie-zive.html#tv` nebo krátce `/tv` (`tv.html`). Obrazovky `TVS`, předvolby `TVP` (střídání / stálá, výběr, délka, okraj), ovladač = šipky, OK, zpět.
+  Pod 1600 px šířky se na televizi stránka vloží do rámce 1920 px a zmenší (Google TV hlásí 960×540). Telefon = `<style id="mob">`, spodní lišta `#nav`, `body[data-tab]`.
+  Aplikace = PWA (`energie-zive.webmanifest`, `energie-zive-sw.js`, `app/`), registruje se jen na github.io; posílaný soubor běží bez ní. tv.js se načítá až po app.js, při startu z app.js nevolat jeho funkce.

@@ -13,6 +13,7 @@
     ['stechovice', 'Štěchovice', 215.80, 219.40, 13],
     ['vrane', 'Vrané', 199.10, 200.10, 8]
   ];
+  window.VDAMS = DAMS;
   var T = {
     cs: { title: 'Podélný profil Vltavské kaskády', pct: '% = poloha hladiny v zásobním rozpětí', io: 'denní přítok → odtok teď v m³/s, MW je odhad',
       ch: 'změna za ', prague: 'Praha', level: 'hladina', fill: 'naplnění rozpětí', inn: 'denní přítok', out: 'odtok', nod: 'bez dat', asl: 'm n. m.' },
